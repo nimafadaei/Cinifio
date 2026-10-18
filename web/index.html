@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Cinifio • سینما و سریال آنلاین</title>
+  
+  <!-- PWA & iOS Mobile Web App Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cinifio">
+  <meta name="theme-color" content="#0B0D14">
+  <meta name="description" content="Cinifio Next-Gen Cinema & Series Streaming Experience • Made With ❤️by Nima Fadaei">
+  
+  <!-- App Icons -->
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  
+  <!-- Google Fonts: Vazirmatn -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="obsidian-cinema">
+  <div id="app">
+    <!-- Header / Top Bar -->
+    <header class="top-nav">
+      <div class="brand">
+        <img src="/logo.png" alt="Cinifio Logo" class="brand-logo">
+        <div class="brand-text">
+          <span class="brand-title">CINIFIO</span>
+          <span class="brand-tagline">PREMIUM CINEMA</span>
+        </div>
+      </div>
+      
+      <div class="top-actions">
+        <button id="btn-lang-toggle" class="glass-circle-btn" aria-label="تغییر زبان" title="Switch Language">
+          <span id="lang-indicator">EN</span>
+        </button>
+        <button id="btn-ios-install" class="ios-install-chip" style="display: none;">
+          <svg viewBox="0 0 24 24" class="icon"><path d="M12 2L12 15M12 2L7 7M12 2L17 7M4 12V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          <span class="install-text">نصب در آیفون</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="main-content" class="content-scroll">
+      <!-- Content dynamically rendered by main.js -->
+    </main>
+
+    <!-- Floating Liquid Glass Bottom Navigation Dock -->
+    <nav class="liquid-glass-dock" role="navigation" aria-label="Bottom Navigation">
+      <div class="glass-glare-line"></div>
+      <div class="dock-items">
+        <button class="dock-btn active" data-tab="movies" aria-label="فیلم‌ها">
+          <svg viewBox="0 0 24 24" class="dock-icon"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z" fill="currentColor"/></svg>
+          <span class="dock-dot"></span>
+        </button>
+        
+        <button class="dock-btn" data-tab="series" aria-label="سریال‌ها">
+          <svg viewBox="0 0 24 24" class="dock-icon"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z" fill="currentColor"/></svg>
+          <span class="dock-dot"></span>
+        </button>
+        
+        <button class="dock-btn" data-tab="search" aria-label="جستجو">
+          <svg viewBox="0 0 24 24" class="dock-icon"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="currentColor"/></svg>
+          <span class="dock-dot"></span>
+        </button>
+        
+        <button class="dock-btn" data-tab="favorites" aria-label="نشانک‌ها">
+          <svg viewBox="0 0 24 24" class="dock-icon"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"/></svg>
+          <span class="dock-dot"></span>
+        </button>
+        
+        <button class="dock-btn" data-tab="about" aria-label="درباره ما">
+          <svg viewBox="0 0 24 24" class="dock-icon"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/></svg>
+          <span class="dock-dot"></span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Details Modal (Movie / Series) -->
+    <div id="details-modal" class="modal-overlay hidden" aria-hidden="true">
+      <div class="modal-container">
+        <button id="modal-close-btn" class="modal-close" aria-label="بستن">✕</button>
+        <div id="modal-content" class="modal-scroll-body">
+          <!-- Dynamic Details Content -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Video Player Modal -->
+    <div id="player-modal" class="modal-overlay hidden" aria-hidden="true">
+      <div class="player-container">
+        <button id="player-close-btn" class="player-close" aria-label="بستن پخش‌کننده">✕</button>
+        <div class="player-wrapper">
+          <video id="cinifio-video" controls playsinline preload="metadata">
+            مرورگر شما از پخش مستقیم این فرمت ویدیویی پشتیبانی نمی‌کند. از دکمه‌های زیر برای پخش در VLC یا دانلود مستقیم استفاده کنید.
+          </video>
+        </div>
+        
+        <!-- Player Error & Alternative Actions Banner -->
+        <div id="player-fallback-notice" class="player-fallback-box" style="display: none;">
+          <div class="fallback-text">
+            <span>⚠️ فرمت ویدیویی این سرور (MKV) یا سرور بالادستی نیازمند پخش در پلیر است. با یکی از گزینه‌های زیر به راحتی تماشا کنید:</span>
+          </div>
+        </div>
+
+        <div id="player-info" class="player-meta">
+          <div>
+            <h3 id="player-title">عنوان ویدیو</h3>
+            <span id="player-quality" class="card-quality-badge" style="position: static; margin-top: 4px; display: inline-block;">1080p</span>
+          </div>
+          
+          <!-- Stream & Download External Hub -->
+          <div class="player-action-buttons">
+            <a id="btn-player-vlc" href="#" class="btn-player-action vlc" target="_blank" rel="noreferrer" title="پخش در VLC آیفون / مک">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2L3 19h18L12 2zm0 4.5l5.5 10.5h-11L12 6.5z" fill="currentColor"/></svg>
+              <span>VLC</span>
+            </a>
+            <a id="btn-player-infuse" href="#" class="btn-player-action infuse" target="_blank" rel="noreferrer" title="پخش در Infuse آیفون">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+              <span>Infuse</span>
+            </a>
+            <a id="btn-player-download" href="#" class="btn-player-action dl" target="_blank" rel="noreferrer" download title="دانلود مستقیم فایل">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></svg>
+              <span>دانلود مستقیم</span>
+            </a>
+            <button id="btn-player-copy" class="btn-player-action copy" title="کپی لینک ویدیو">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- iOS Add To Home Screen Instructions Sheet -->
+    <div id="ios-guide-sheet" class="sheet-overlay hidden" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+          <img src="/logo.png" class="sheet-logo" alt="Cinifio">
+          <div class="sheet-title-box">
+            <h3>نصب Cinifio روی آیفون</h3>
+            <p>بدون نیاز به اپ استور و بدون مسدود شدن</p>
+          </div>
+          <button id="close-ios-sheet" class="sheet-close">✕</button>
+        </div>
+        
+        <div class="sheet-steps">
+          <div class="step-item">
+            <div class="step-num">۱</div>
+            <div class="step-text">
+              در نوار پایین مرورگر سافاری روی دکمه <strong>اشتراک‌گذاری (Share)</strong>
+              <svg viewBox="0 0 24 24" class="inline-icon"><path d="M12 2L12 15M12 2L7 7M12 2L17 7M4 12V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+              بزنید.
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">۲</div>
+            <div class="step-text">
+              به پایین اسکرول کنید و گزینه <strong>Add to Home Screen (افزودن به صفحه اصلی)</strong> را انتخاب کنید.
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-num">۳</div>
+            <div class="step-text">
+              روی <strong>Add (افزودن)</strong> در بالای صفحه بزنید. حالا آیکون سینمایی Cinifio به عنوان اپلیکیشن واقعی روی صفحه اصلی آیفون شما قرار دارد!
+            </div>
+          </div>
+        </div>
+        
+        <button id="btn-got-it" class="btn-primary full-width">متوجه شدم</button>
+      </div>
+    </div>
+
+    <!-- Animated Cinema Clapper Loader -->
+    <div id="clapper-loader" class="clapper-overlay">
+      <div class="clapperboard">
+        <div class="clapper-top">
+          <div class="clapper-stripes"></div>
+        </div>
+        <div class="clapper-base">
+          <div class="clapper-logo">CINIFIO</div>
+          <div class="clapper-sub">DIRECTOR: NIMA FADAEI</div>
+        </div>
+      </div>
+      <div class="loader-spinner"></div>
+      <p id="loader-text" class="loader-text">در حال بارگذاری سینما...</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

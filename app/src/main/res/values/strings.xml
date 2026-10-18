@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CCloud</string>
+    <string name="app_name">Cinifio</string>
     <string name="movies">Movies</string>
     <string name="series">Series</string>
     <string name="search">Search</string>
@@ -10,4 +10,38 @@
     <string name="video_player">Video Player</string>
     <string name="favorites">Favorites</string>
     <string name="country">Country</string>
+    
+    <!-- Cinifio New Strings -->
+    <string name="explore_movies">Explore Movies</string>
+    <string name="explore_series">Explore Series</string>
+    <string name="filters">Filters</string>
+    <string name="tab_all">All</string>
+    <string name="tab_trending">Trending Now</string>
+    <string name="tab_top_rated">Top Rated</string>
+    <string name="tab_coming_soon">Coming Soon</string>
+    <string name="watch_now">Watch Now</string>
+    <string name="spotlight_premiere">Spotlight Premiere</string>
+    <string name="featured_catalog">Featured Catalog</string>
+    <string name="featured_series">Featured Series</string>
+    <string name="caught_up_title">You\'re caught up!</string>
+    <string name="caught_up_desc">Check back later or adjust your genres to discover more titles.</string>
+    <string name="made_with_love">Made With ❤️by Nima Fadaei</string>
+    <string name="loading_cinifio">Loading Cinifio...</string>
+    <string name="connected_device">1 Device</string>
+    <string name="sort_default">Sort: Default</string>
+    <string name="sort_year">Sort: By Year</string>
+    <string name="sort_imdb">Sort: By IMDB</string>
+    <string name="genres_all">Genres: All</string>
+    <string name="search_placeholder">Search movies and series...</string>
+    <string name="try_again">Try Again</string>
+    <string name="welcome_to_app">Welcome to Cinifio</string>
+    <string name="welcome_slide_1">Welcome to Cinifio</string>
+    <string name="welcome_slide_2">Ultra Fast &amp; 4K Streaming</string>
+    <string name="welcome_slide_3">No Account Required</string>
+    <string name="welcome_slide_4">Seamless Entertainment</string>
+    <string name="btn_previous">Previous</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_get_started">Get Started</string>
+    <string name="tagline_cinema">Next-Gen Cinema &amp; Series Experience</string>
+    <string name="synopsis">Synopsis</string>
 </resources>

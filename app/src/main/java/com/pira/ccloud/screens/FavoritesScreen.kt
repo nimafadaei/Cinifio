@@ -39,7 +39,16 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ExperimentalMaterial3Api
+import com.pira.ccloud.ui.theme.AmberContainer
+import com.pira.ccloud.ui.theme.AmberPrimary
+import com.pira.ccloud.ui.theme.ObsidianCanvas
+import com.pira.ccloud.ui.theme.ObsidianSurfaceContainer
+import com.pira.ccloud.ui.theme.ObsidianSurfaceHigh
+import com.pira.ccloud.ui.theme.TextMuted
+import com.pira.ccloud.ui.theme.TextOnSurface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,8 +77,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
@@ -488,7 +498,9 @@ fun FavoritesScreen(navController: NavController) {
     }
     
     Column(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianCanvas)
     ) {
         // Top App Bar
         AnimatedVisibility(
@@ -828,13 +840,15 @@ fun FavoriteItemCard(
                     else -> false // Let default handling occur
                 }
             },
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(12.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = ObsidianSurfaceContainer),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Poster image
@@ -847,9 +861,9 @@ fun FavoriteItemCard(
                 ),
                 contentDescription = favorite.title,
                 modifier = Modifier
-                    .height(80.dp)
+                    .height(84.dp)
                     .width(60.dp)
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Crop
             )
             
@@ -857,18 +871,24 @@ fun FavoriteItemCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 16.dp)
+                    .padding(start = 14.dp)
             ) {
                 Text(
                     text = favorite.title,
                     fontWeight = FontWeight.Bold,
+                    color = TextOnSurface,
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
                 
                 // Show type and year
                 Text(
-                    text = "${favorite.type.capitalize()} • ${favorite.year}",
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    text = "${favorite.type.replaceFirstChar { it.uppercase() }} • ${favorite.year}",
+                    color = AmberPrimary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(bottom = 6.dp)
                 )
                 
                 Row(
@@ -878,12 +898,15 @@ fun FavoriteItemCard(
                         imageVector = Icons.Default.Favorite,
                         contentDescription = null,
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(15.dp)
                             .padding(end = 4.dp),
-                        tint = androidx.compose.ui.graphics.Color.Red
+                        tint = AmberContainer
                     )
                     Text(
-                        text = String.format("%.1f", favorite.imdb)
+                        text = String.format("%.1f", favorite.imdb),
+                        color = TextMuted,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }

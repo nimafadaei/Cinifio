@@ -4,11 +4,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class FontSettings(
-    val fontType: FontType = FontType.DEFAULT
+    val fontType: FontType = FontType.VAZIRMATN
 ) {
     companion object {
         // Default font settings
-        val DEFAULT = FontSettings()
+        val DEFAULT = FontSettings(fontType = FontType.VAZIRMATN)
     }
 }
 

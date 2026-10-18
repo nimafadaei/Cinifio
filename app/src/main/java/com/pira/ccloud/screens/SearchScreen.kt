@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import com.pira.ccloud.components.CinifioClapperLoader
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +79,16 @@ import com.pira.ccloud.ui.search.SearchViewModel
 import com.pira.ccloud.utils.DeviceUtils
 import com.pira.ccloud.utils.StorageUtils
 
+import com.pira.ccloud.components.ObsidianMovieBentoCard
+import com.pira.ccloud.ui.theme.AmberContainer
+import com.pira.ccloud.ui.theme.AmberPrimary
+import com.pira.ccloud.ui.theme.ObsidianCanvas
+import com.pira.ccloud.ui.theme.ObsidianSurfaceContainer
+import com.pira.ccloud.ui.theme.ObsidianSurfaceHigh
+import com.pira.ccloud.ui.theme.OnAmber
+import com.pira.ccloud.ui.theme.TextMuted
+import com.pira.ccloud.ui.theme.TextOnSurface
+
 @Composable
 fun SearchScreen(
     viewModel: SearchViewModel = viewModel(),
@@ -94,6 +106,7 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(ObsidianCanvas)
             .padding(16.dp)
     ) {
         // Search bar
@@ -110,7 +123,7 @@ fun SearchScreen(
             placeholder = { 
                 Text(
                     text = "Search movies and series...",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextMuted
                 ) 
             },
             leadingIcon = {
@@ -124,7 +137,7 @@ fun SearchScreen(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Search",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = AmberContainer
                     )
                 }
             },
@@ -137,7 +150,7 @@ fun SearchScreen(
                         Icon(
                             imageVector = Icons.Default.Clear,
                             contentDescription = "Clear",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = TextMuted
                         )
                     }
                 }
@@ -158,8 +171,10 @@ fun SearchScreen(
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedContainerColor = ObsidianSurfaceContainer,
+                unfocusedContainerColor = ObsidianSurfaceContainer,
+                focusedTextColor = TextOnSurface,
+                unfocusedTextColor = TextOnSurface
             ),
             shape = RoundedCornerShape(24.dp),
             singleLine = true
@@ -204,15 +219,9 @@ fun SearchScreen(
         // Search results
         when {
             viewModel.isLoading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(48.dp),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                CinifioClapperLoader(
+                    modifier = Modifier.fillMaxSize()
+                )
             }
             viewModel.errorMessage != null -> {
                 Box(
@@ -347,23 +356,26 @@ fun SearchResultsGrid(
     context: Context
 ) {
     val columns = DeviceUtils.getGridColumns(LocalContext.current.resources)
+    val badges = listOf("4K UHD", "Dolby Vision", "HDR10+", "Exclusive", "Top Pick")
+
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(0.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        items(posters) { poster ->
-            PosterItem(
-                poster = poster,
+        itemsIndexed(posters) { index, poster ->
+            val movie = poster.toMovie()
+            val badge = if (poster.isMovie()) badges[index % badges.size] else "Series"
+            ObsidianMovieBentoCard(
+                movie = movie,
+                badgeType = badge,
                 onClick = {
                     if (poster.isMovie()) {
-                        // Save movie to storage and navigate to single movie screen
                         StorageUtils.saveMovieToFile(context, poster.toMovie())
                         navController?.navigate("single_movie/${poster.id}")
                     } else if (poster.isSeries()) {
-                        // Save series to storage and navigate to single series screen
                         StorageUtils.saveSeriesToFile(context, poster.toSeries())
                         navController?.navigate("single_series/${poster.id}")
                     }

@@ -13,3 +13,14 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Build outputs & packages
+*.apk
+*.aab
+*.zip
+temp_hash.txt
+
+# Web & Node
+web/node_modules/
+web/dist/
+web/dist-ssr/

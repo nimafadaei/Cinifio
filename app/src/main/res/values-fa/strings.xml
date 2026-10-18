@@ -1,0 +1,47 @@
+<resources>
+    <string name="app_name">Cinifio</string>
+    <string name="movies">فیلم‌ها</string>
+    <string name="series">سریال‌ها</string>
+    <string name="search">جستجو</string>
+    <string name="settings">تنظیمات</string>
+    <string name="about">درباره ما</string>
+    <string name="movie_details">جزئیات فیلم</string>
+    <string name="series_details">جزئیات سریال</string>
+    <string name="video_player">پخش‌کننده ویدیو</string>
+    <string name="favorites">نشانک‌ها</string>
+    <string name="country">کشور</string>
+    
+    <!-- Cinifio Persian Strings -->
+    <string name="explore_movies">کاوش فیلم‌ها</string>
+    <string name="explore_series">کاوش سریال‌ها</string>
+    <string name="filters">فیلترها</string>
+    <string name="tab_all">همه</string>
+    <string name="tab_trending">ترندهای روز</string>
+    <string name="tab_top_rated">برترین امتیازها</string>
+    <string name="tab_coming_soon">به‌زودی</string>
+    <string name="watch_now">تماشا کنید</string>
+    <string name="spotlight_premiere">اکران ویژه</string>
+    <string name="featured_catalog">فیلم‌های برگزیده</string>
+    <string name="featured_series">سریال‌های برگزیده</string>
+    <string name="caught_up_title">همه را دیدید!</string>
+    <string name="caught_up_desc">بعداً دوباره سر بزنید یا ژانرها را تغییر دهید تا عناوین جدیدی پیدا کنید.</string>
+    <string name="made_with_love">Made With ❤️by Nima Fadaei</string>
+    <string name="loading_cinifio">در حال بارگذاری Cinifio...</string>
+    <string name="connected_device">۱ دستگاه</string>
+    <string name="sort_default">مرتب‌سازی: پیش‌فرض</string>
+    <string name="sort_year">مرتب‌سازی: سال ساخت</string>
+    <string name="sort_imdb">مرتب‌سازی: امتیاز IMDb</string>
+    <string name="genres_all">ژانرها: همه</string>
+    <string name="search_placeholder">جستجوی فیلم، سریال و انیمیشن...</string>
+    <string name="try_again">تلاش مجدد</string>
+    <string name="welcome_to_app">به Cinifio خوش آمدید</string>
+    <string name="welcome_slide_1">به سینیفیو (Cinifio) خوش آمدید</string>
+    <string name="welcome_slide_2">پخش فوق‌العاده سریع با کیفیت 4K</string>
+    <string name="welcome_slide_3">بدون نیاز به ثبت‌نام یا حساب کاربری</string>
+    <string name="welcome_slide_4">تجربه‌ای بی‌نظیر از سینما و سریال</string>
+    <string name="btn_previous">قبلی</string>
+    <string name="btn_next">بعدی</string>
+    <string name="btn_get_started">شروع تماشا</string>
+    <string name="tagline_cinema">تجربه نسل جدید سینما و سریال</string>
+    <string name="synopsis">خلاصه داستان</string>
+</resources>

@@ -1,10 +1,14 @@
 package com.pira.ccloud.screens
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,25 +24,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,39 +59,53 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
+import com.pira.ccloud.R
 import com.pira.ccloud.VideoPlayerActivity
+import com.pira.ccloud.components.CinifioClapperLoader
 import com.pira.ccloud.components.DownloadOptionsDialog
 import com.pira.ccloud.components.ExpandableText
-import com.pira.ccloud.data.model.FavoriteItem
 import com.pira.ccloud.data.model.Episode
+import com.pira.ccloud.data.model.FavoriteItem
 import com.pira.ccloud.data.model.Season
 import com.pira.ccloud.data.model.Series
 import com.pira.ccloud.data.model.Source
-import com.pira.ccloud.data.model.WatchedEpisode
-import androidx.compose.material.icons.filled.Check
 import com.pira.ccloud.ui.series.SeasonsViewModel
+import com.pira.ccloud.ui.theme.AmberContainer
+import com.pira.ccloud.ui.theme.AmberPrimary
+import com.pira.ccloud.ui.theme.CyanTertiary
+import com.pira.ccloud.ui.theme.ObsidianCanvas
+import com.pira.ccloud.ui.theme.ObsidianSurfaceContainer
+import com.pira.ccloud.ui.theme.ObsidianSurfaceHigh
+import com.pira.ccloud.ui.theme.ObsidianSurfaceHighest
+import com.pira.ccloud.ui.theme.OnAmber
+import com.pira.ccloud.ui.theme.TextMuted
+import com.pira.ccloud.ui.theme.TextOnSurface
 import com.pira.ccloud.utils.DownloadUtils
 import com.pira.ccloud.utils.StorageUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SingleSeriesScreen(
     seriesId: Int,
     navController: NavController
 ) {
     var series by remember { mutableStateOf<Series?>(null) }
+    var isLoading by remember { mutableStateOf(true) }
     val context = LocalContext.current
     val seasonsViewModel: SeasonsViewModel = viewModel()
     var selectedEpisode by remember { mutableStateOf<Episode?>(null) }
@@ -91,27 +113,28 @@ fun SingleSeriesScreen(
     var showDownloadMenu by remember { mutableStateOf(false) }
     var downloadSources by remember { mutableStateOf<List<Source>>(emptyList()) }
     var selectedSeasonIndex by remember { mutableStateOf(0) }
-    
+
     LaunchedEffect(seriesId) {
+        isLoading = true
         series = StorageUtils.loadSeriesFromFile(context, seriesId)
         seasonsViewModel.loadSeasons(seriesId)
+        isLoading = false
     }
-    
+
     // Source selection dialog
-    if (showSourceDialog && selectedEpisode != null && series != null) {
-        val selectedSeason = seasonsViewModel.seasons[selectedSeasonIndex]
-        SourceOptionsDialog(
+    if (showSourceDialog && selectedEpisode != null && series != null && seasonsViewModel.seasons.isNotEmpty()) {
+        val selectedSeason = seasonsViewModel.seasons.getOrElse(selectedSeasonIndex) { seasonsViewModel.seasons[0] }
+        SeriesSourceOptionsDialog(
             episode = selectedEpisode!!,
             series = series!!,
             season = selectedSeason,
             onDismiss = { showSourceDialog = false },
             onDownload = { source ->
                 showSourceDialog = false
-                openUrlSeries(context, source.url)
+                DownloadUtils.openUrl(context, source.url)
             },
             onPlay = { source ->
                 showSourceDialog = false
-                // Launch video player activity with the selected source URL and episode info
                 VideoPlayerActivity.startWithEpisodeInfo(
                     context,
                     source.url,
@@ -122,36 +145,41 @@ fun SingleSeriesScreen(
             }
         )
     }
-    
+
     // Download menu
     if (showDownloadMenu && downloadSources.isNotEmpty()) {
-        DownloadMenu(
+        SeriesDownloadMenu(
             sources = downloadSources,
             onDismiss = { showDownloadMenu = false },
             onDownload = { source ->
                 showDownloadMenu = false
-                openUrlSeries(context, source.url)
+                DownloadUtils.openUrl(context, source.url)
             }
         )
     }
-    
-    // Directly render content without Scaffold since it's already in MainScreen's Scaffold
-    if (series != null) {
+
+    if (isLoading) {
+        CinifioClapperLoader(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ObsidianCanvas)
+        )
+    } else if (series != null) {
         SeriesDetailsContent(
             series = series!!,
             seasonsViewModel = seasonsViewModel,
+            selectedSeasonIndex = selectedSeasonIndex,
+            onSeasonSelected = { selectedSeasonIndex = it },
             onBackClick = { navController.popBackStack() },
             onEpisodeClick = { episode ->
-                if (episode.sources.isNotEmpty() && series != null) {
-                    val selectedSeason = seasonsViewModel.seasons[selectedSeasonIndex]
+                if (episode.sources.isNotEmpty() && series != null && seasonsViewModel.seasons.isNotEmpty()) {
+                    val selectedSeason = seasonsViewModel.seasons.getOrElse(selectedSeasonIndex) { seasonsViewModel.seasons[0] }
                     if (episode.sources.size > 1) {
-                        // Show source selection dialog if there are multiple sources
                         selectedEpisode = episode
                         showSourceDialog = true
                     } else {
-                        // Directly play if there's only one source
                         VideoPlayerActivity.startWithEpisodeInfo(
-                            context, 
+                            context,
                             episode.sources[0].url,
                             series!!.id,
                             selectedSeason.id,
@@ -162,39 +190,31 @@ fun SingleSeriesScreen(
             },
             onDownloadClick = { episode ->
                 if (episode.sources.isNotEmpty()) {
-                    if (episode.sources.size > 1) {
-                        // Show download menu if there are multiple sources
-                        downloadSources = episode.sources
-                        showDownloadMenu = true
-                    } else {
-                        // Show download options even for single source
-                        downloadSources = episode.sources
-                        showDownloadMenu = true
-                    }
+                    downloadSources = episode.sources
+                    showDownloadMenu = true
                 }
             },
             modifier = Modifier.fillMaxSize()
         )
     } else {
-        // Show loading or error state
         Box(
             modifier = Modifier
-                .fillMaxSize(),
+                .fillMaxSize()
+                .background(ObsidianCanvas),
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(onClick = { navController.popBackStack() }) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back"
+                        contentDescription = "Back",
+                        tint = TextOnSurface
                     )
                 }
                 Text(
                     text = "Series not found",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = TextOnSurface,
                     modifier = Modifier.padding(top = 16.dp)
                 )
             }
@@ -203,7 +223,780 @@ fun SingleSeriesScreen(
 }
 
 @Composable
-fun SourceOptionsDialog(
+fun SeriesDetailsContent(
+    series: Series,
+    seasonsViewModel: SeasonsViewModel,
+    selectedSeasonIndex: Int,
+    onSeasonSelected: (Int) -> Unit,
+    onBackClick: () -> Unit,
+    onEpisodeClick: (Episode) -> Unit,
+    onDownloadClick: (Episode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var showEpisodeImageDialog by remember { mutableStateOf(false) }
+    var episodeImageUrl by remember { mutableStateOf("") }
+
+    // Favorite state management
+    var isFavorite by remember { mutableStateOf(false) }
+    val seriesId = series.id
+
+    LaunchedEffect(seriesId) {
+        isFavorite = StorageUtils.isFavorite(context, seriesId, "series")
+    }
+
+    fun toggleFavorite() {
+        if (isFavorite) {
+            StorageUtils.removeFavorite(context, seriesId, "series")
+            isFavorite = false
+            Toast.makeText(context, "Removed from favorites", Toast.LENGTH_SHORT).show()
+        } else {
+            val favoriteItem = FavoriteItem(
+                id = series.id,
+                type = "series",
+                title = series.title,
+                description = series.description,
+                year = series.year,
+                imdb = series.imdb,
+                rating = series.rating,
+                duration = series.duration,
+                image = series.image,
+                cover = series.cover,
+                genres = series.genres,
+                country = series.country
+            )
+            StorageUtils.saveFavorite(context, favoriteItem)
+            isFavorite = true
+            Toast.makeText(context, "Saved to favorites! ❤️", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Episode image zoom dialog
+    if (showEpisodeImageDialog && episodeImageUrl.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { showEpisodeImageDialog = false },
+            confirmButton = {
+                TextButton(onClick = { showEpisodeImageDialog = false }) {
+                    Text("Close", color = AmberPrimary)
+                }
+            },
+            text = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                ) {
+                    Image(
+                        painter = rememberAsyncImagePainter(
+                            ImageRequest.Builder(LocalContext.current)
+                                .data(episodeImageUrl)
+                                .crossfade(true)
+                                .build()
+                        ),
+                        contentDescription = "Episode preview",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            },
+            containerColor = ObsidianSurfaceContainer,
+            shape = RoundedCornerShape(24.dp)
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ObsidianCanvas)
+    ) {
+        // 1. HERO BACKDROP with Multi-stage Cinema Gradient Scrim
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(340.dp)
+            ) {
+                // Backdrop cover
+                Image(
+                    painter = rememberAsyncImagePainter(
+                        ImageRequest.Builder(LocalContext.current)
+                            .data(if (series.cover.isNotEmpty()) series.cover else series.image)
+                            .crossfade(true)
+                            .build()
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+
+                // Multi-stage Cinema Scrim
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.Black.copy(alpha = 0.7f),
+                                    0.35f to Color.Transparent,
+                                    0.75f to ObsidianCanvas.copy(alpha = 0.85f),
+                                    1.0f to ObsidianCanvas
+                                )
+                            )
+                        )
+                )
+
+                // Top Floating Bar (Back Button + High-Visibility Favorite Button)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 20.dp)
+                        .align(Alignment.TopCenter),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Circular Frosted Glass Back Button
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x99181A24))
+                            .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+                            .clickable(onClick = onBackClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    // PROMINENT FLOATING FAVORITE BUTTON (Top Right)
+                    val favScale by animateFloatAsState(
+                        targetValue = if (isFavorite) 1.12f else 1f,
+                        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                        label = "favScaleSeries"
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .scale(favScale)
+                            .size(46.dp)
+                            .shadow(
+                                elevation = if (isFavorite) 14.dp else 6.dp,
+                                shape = CircleShape,
+                                spotColor = if (isFavorite) AmberContainer else Color.Black
+                            )
+                            .clip(CircleShape)
+                            .background(
+                                if (isFavorite) AmberContainer else Color(0x99181A24)
+                            )
+                            .border(
+                                width = 1.5.dp,
+                                brush = if (isFavorite) {
+                                    Brush.linearGradient(listOf(Color.White, AmberContainer))
+                                } else {
+                                    Brush.linearGradient(listOf(AmberContainer.copy(alpha = 0.6f), Color.White.copy(alpha = 0.2f)))
+                                },
+                                shape = CircleShape
+                            )
+                            .clickable(onClick = { toggleFavorite() }),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Favorite",
+                            tint = if (isFavorite) Color(0xFF11131A) else AmberContainer,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                // Foreground Bento Poster & Series Details
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .align(Alignment.BottomStart),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    // Poster with Glowing Amber/Cyan Neon Border
+                    Image(
+                        painter = rememberAsyncImagePainter(
+                            ImageRequest.Builder(LocalContext.current)
+                                .data(series.image)
+                                .crossfade(true)
+                                .build()
+                        ),
+                        contentDescription = series.title,
+                        modifier = Modifier
+                            .width(115.dp)
+                            .height(165.dp)
+                            .shadow(16.dp, RoundedCornerShape(18.dp), spotColor = Color.Black)
+                            .clip(RoundedCornerShape(18.dp))
+                            .border(
+                                1.5.dp,
+                                Brush.verticalGradient(
+                                    listOf(
+                                        AmberContainer.copy(alpha = 0.75f),
+                                        CyanTertiary.copy(alpha = 0.45f)
+                                    )
+                                ),
+                                RoundedCornerShape(18.dp)
+                            ),
+                        contentScale = ContentScale.Crop
+                    )
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    // Title & Specs
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = series.title,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Black,
+                                fontSize = 20.sp,
+                                lineHeight = 26.sp
+                            ),
+                            color = Color.White
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val yearStr = if (series.year > 0) series.year.toString() else ""
+                        val countryStr = if (series.country.isNotEmpty()) " • ${series.country.first().title}" else ""
+                        Text(
+                            text = "$yearStr$countryStr",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = TextMuted
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Tech & Rating Badges
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            // IMDB Chip
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = ObsidianSurfaceHighest.copy(alpha = 0.9f),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, AmberContainer.copy(alpha = 0.4f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Star,
+                                        contentDescription = "Rating",
+                                        tint = AmberContainer,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = String.format("%.1f", series.imdb),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = AmberPrimary
+                                    )
+                                }
+                            }
+
+                            // TV SERIES Badge
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0x3362F5FF),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, CyanTertiary.copy(alpha = 0.5f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.LiveTv,
+                                        contentDescription = null,
+                                        tint = CyanTertiary,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "SERIES",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = CyanTertiary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. PRIMARY ACTION HUB (WATCH FIRST EPISODE + PROMINENT FAVORITE BUTTON)
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // "Watch Now" Main Amber Button (Starts first episode of current season)
+                Button(
+                    onClick = {
+                        val currentSeason = seasonsViewModel.seasons.getOrNull(selectedSeasonIndex)
+                            ?: seasonsViewModel.seasons.firstOrNull()
+                        val firstEp = currentSeason?.episodes?.firstOrNull()
+                        if (firstEp != null) {
+                            onEpisodeClick(firstEp)
+                        } else {
+                            Toast.makeText(context, "No episodes available", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .height(50.dp)
+                        .shadow(12.dp, RoundedCornerShape(25.dp), spotColor = AmberContainer.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AmberContainer,
+                        contentColor = OnAmber
+                    ),
+                    shape = RoundedCornerShape(25.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "Watch",
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.watch_now),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+
+                // "FAVORITE / SAVED" PROMINENT COMPANION PILL BUTTON
+                Button(
+                    onClick = { toggleFavorite() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isFavorite) ObsidianSurfaceHighest else ObsidianSurfaceContainer,
+                        contentColor = if (isFavorite) AmberContainer else Color.White
+                    ),
+                    shape = RoundedCornerShape(25.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.5.dp,
+                        if (isFavorite) AmberContainer else Color.White.copy(alpha = 0.2f)
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        contentDescription = "Bookmark",
+                        tint = if (isFavorite) AmberContainer else Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isFavorite) "Saved ✓" else "+ Favorite",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+        }
+
+        // 3. GENRES TAGS
+        if (series.genres.isNotEmpty()) {
+            item {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(series.genres) { genre ->
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = ObsidianSurfaceContainer,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+                        ) {
+                            Text(
+                                text = genre.title,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. SYNOPSIS BENTO CARD
+        if (series.description.isNotEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = ObsidianSurfaceContainer,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.06f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.synopsis),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = AmberPrimary
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            ExpandableText(
+                                text = series.description,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. SEASONS SELECTOR CHIPS
+        if (seasonsViewModel.seasons.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                ) {
+                    Text(
+                        text = "Seasons",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = AmberPrimary,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(seasonsViewModel.seasons.size) { index ->
+                            val season = seasonsViewModel.seasons[index]
+                            val isSelected = selectedSeasonIndex == index
+
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isSelected) AmberContainer else ObsidianSurfaceContainer,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (isSelected) AmberPrimary else Color.White.copy(alpha = 0.1f)
+                                ),
+                                modifier = Modifier.clickable { onSeasonSelected(index) }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = season.title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = if (isSelected) OnAmber else Color.White
+                                    )
+                                    if (season.episodes.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (isSelected) OnAmber.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.1f)
+                                        ) {
+                                            Text(
+                                                text = "${season.episodes.size}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = if (isSelected) OnAmber else TextMuted,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. EPISODES OF SELECTED SEASON
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 16.dp)
+            ) {
+                if (seasonsViewModel.isLoading) {
+                    CinifioClapperLoader(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    )
+                } else if (seasonsViewModel.errorMessage != null) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = ObsidianSurfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Error: ${seasonsViewModel.errorMessage}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = { seasonsViewModel.loadSeasons(series.id) },
+                                colors = ButtonDefaults.buttonColors(containerColor = AmberContainer)
+                            ) {
+                                Text("Retry", color = OnAmber)
+                            }
+                        }
+                    }
+                } else if (seasonsViewModel.seasons.isNotEmpty()) {
+                    val selectedSeason = seasonsViewModel.seasons.getOrElse(selectedSeasonIndex) { seasonsViewModel.seasons[0] }
+
+                    Text(
+                        text = "${selectedSeason.title} • ${selectedSeason.episodes.size} Episodes",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        selectedSeason.episodes.forEach { episode ->
+                            val isEpisodeWatched = StorageUtils.isEpisodeWatched(
+                                context,
+                                series.id,
+                                selectedSeason.id,
+                                episode.id
+                            )
+                            ModernEpisodeItem(
+                                episode = episode,
+                                isWatched = isEpisodeWatched,
+                                onPlayClick = { onEpisodeClick(episode) },
+                                onDownloadClick = { onDownloadClick(episode) },
+                                onImageClick = { imageUrl ->
+                                    episodeImageUrl = imageUrl
+                                    showEpisodeImageDialog = true
+                                }
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "No episodes available",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted,
+                        modifier = Modifier.padding(vertical = 20.dp)
+                    )
+                }
+            }
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(30.dp))
+        }
+    }
+}
+
+@Composable
+fun ModernEpisodeItem(
+    episode: Episode,
+    isWatched: Boolean,
+    onPlayClick: () -> Unit,
+    onDownloadClick: () -> Unit,
+    onImageClick: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (isWatched) ObsidianSurfaceContainer.copy(alpha = 0.6f) else ObsidianSurfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (isWatched) AmberContainer.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.08f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onPlayClick() }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Thumbnail / Clapper Frame with Play Overlay
+            Box(
+                modifier = Modifier
+                    .size(width = 84.dp, height = 62.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ObsidianSurfaceHighest)
+                    .clickable {
+                        if (episode.image.isNotEmpty()) onImageClick(episode.image) else onPlayClick()
+                    }
+            ) {
+                if (episode.image.isNotEmpty()) {
+                    Image(
+                        painter = rememberAsyncImagePainter(
+                            ImageRequest.Builder(LocalContext.current)
+                                .data(episode.image)
+                                .crossfade(true)
+                                .build()
+                        ),
+                        contentDescription = episode.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = AmberContainer,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
+
+                // Watched badge overlay
+                if (isWatched) {
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .align(Alignment.TopEnd)
+                            .padding(2.dp)
+                            .background(AmberContainer, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Watched",
+                            tint = OnAmber,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            // Episode Info
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = episode.title,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    ),
+                    color = Color.White,
+                    maxLines = 1
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (episode.sources.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = CyanTertiary.copy(alpha = 0.15f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, CyanTertiary.copy(alpha = 0.3f))
+                        ) {
+                            Text(
+                                text = "${episode.sources.size} Qualities",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = CyanTertiary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    if (isWatched) {
+                        Text(
+                            text = "Watched ✓",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = AmberContainer
+                        )
+                    }
+                }
+            }
+
+            // Quick Play & Download Actions
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Download
+                if (episode.sources.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(ObsidianSurfaceHighest)
+                            .border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape)
+                            .clickable(onClick = onDownloadClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Download,
+                            contentDescription = "Download",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                // Play
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(AmberContainer)
+                        .clickable(onClick = onPlayClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = "Play",
+                        tint = OnAmber,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SeriesSourceOptionsDialog(
     episode: Episode,
     series: Series,
     season: Season,
@@ -214,7 +1007,7 @@ fun SourceOptionsDialog(
     val context = LocalContext.current
     var selectedSource by remember { mutableStateOf<Source?>(null) }
     var showDownloadOptions by remember { mutableStateOf(false) }
-    
+
     if (showDownloadOptions && selectedSource != null) {
         DownloadOptionsDialog(
             source = selectedSource!!,
@@ -227,64 +1020,120 @@ fun SourceOptionsDialog(
             onOpenInKMPlayer = { DownloadUtils.openWithKMPlayer(context, selectedSource!!.url) }
         )
     }
-    
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Episode: ${episode.title}",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                text = "${episode.title} - Select Quality",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = AmberPrimary
             )
         },
         text = {
             Text(
-                text = "Choose quality to play",
+                text = "Choose quality to stream or download for this episode",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextMuted
             )
         },
         confirmButton = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Play buttons for each source/quality
                 episode.sources.forEach { source ->
-                    Button(
-                        onClick = { onPlay(source) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        elevation = androidx.compose.material3.ButtonDefaults.elevatedButtonElevation()
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = ObsidianSurfaceHighest,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPlay(source) }
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = "Play",
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Play ${source.quality}")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(AmberContainer.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.HighQuality,
+                                        contentDescription = null,
+                                        tint = AmberContainer,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Text(
+                                    text = source.quality,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White
+                                )
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                IconButton(
+                                    onClick = {
+                                        selectedSource = source
+                                        showDownloadOptions = true
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = "Download",
+                                        tint = TextMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(AmberContainer)
+                                        .clickable { onPlay(source) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = "Play",
+                                        tint = OnAmber,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-                
-                // Cancel button
+
                 TextButton(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Cancel")
+                    Text("Cancel", color = TextMuted)
                 }
             }
         },
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(20.dp),
-        tonalElevation = 6.dp
+        containerColor = ObsidianSurfaceContainer,
+        shape = RoundedCornerShape(24.dp)
     )
 }
 
 @Composable
-fun DownloadMenu(
+fun SeriesDownloadMenu(
     sources: List<Source>,
     onDismiss: () -> Unit,
     onDownload: (Source) -> Unit
@@ -292,24 +1141,20 @@ fun DownloadMenu(
     val context = LocalContext.current
     var selectedSource by remember { mutableStateOf<Source?>(null) }
     var showDownloadOptions by remember { mutableStateOf(false) }
-    
-    // If there's only one source, directly set it as selected and show download options
+
     LaunchedEffect(sources) {
         if (sources.size == 1) {
             selectedSource = sources[0]
             showDownloadOptions = true
         }
     }
-    
+
     if (showDownloadOptions && selectedSource != null) {
         DownloadOptionsDialog(
             source = selectedSource!!,
-            onDismiss = { 
+            onDismiss = {
                 showDownloadOptions = false
-                // If we only had one source, also dismiss the menu
-                if (sources.size == 1) {
-                    onDismiss()
-                }
+                if (sources.size == 1) onDismiss()
             },
             onCopyLink = { DownloadUtils.copyToClipboard(context, selectedSource!!.url) },
             onDownloadWithBrowser = { DownloadUtils.openUrl(context, selectedSource!!.url) },
@@ -319,23 +1164,22 @@ fun DownloadMenu(
             onOpenInKMPlayer = { DownloadUtils.openWithKMPlayer(context, selectedSource!!.url) }
         )
     }
-    
-    // Only show the quality selection if there are multiple sources
+
     if (sources.size > 1) {
         AlertDialog(
             onDismissRequest = onDismiss,
             title = {
                 Text(
                     text = "Select Quality to Download",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = AmberPrimary
                 )
             },
             text = {
                 Text(
-                    text = "Choose a quality option for download",
+                    text = "Choose quality option for download",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextMuted
                 )
             },
             confirmButton = {
@@ -345,649 +1189,39 @@ fun DownloadMenu(
                 ) {
                     sources.forEach { source ->
                         Button(
-                            onClick = { 
+                            onClick = {
                                 selectedSource = source
                                 showDownloadOptions = true
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ObsidianSurfaceHighest,
+                                contentColor = Color.White
                             ),
-                            elevation = androidx.compose.material3.ButtonDefaults.elevatedButtonElevation()
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.1f))
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Download,
                                 contentDescription = "Download",
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp),
+                                tint = AmberContainer
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("${source.quality}")
+                            Text(source.quality)
                         }
                     }
-                    
-                    // Cancel button
+
                     TextButton(
                         onClick = onDismiss,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Cancel")
+                        Text("Cancel", color = TextMuted)
                     }
                 }
             },
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(20.dp),
-            tonalElevation = 6.dp
+            containerColor = ObsidianSurfaceContainer,
+            shape = RoundedCornerShape(24.dp)
         )
     }
 }
-
-
-@Composable
-fun SeriesDetailsContent(
-    series: Series,
-    seasonsViewModel: SeasonsViewModel,
-    onBackClick: () -> Unit,
-    onEpisodeClick: (Episode) -> Unit,
-    onDownloadClick: (Episode) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val layoutDirection = LocalLayoutDirection.current
-    var selectedSeasonIndex by remember { mutableStateOf(0) }
-    var showEpisodeImageDialog by remember { mutableStateOf(false) }
-    var episodeImageUrl by remember { mutableStateOf("") }
-    
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-    ) {
-        item {
-            // Series header with background cover and foreground image
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
-            ) {
-                // Background cover image (blurred)
-                Image(
-                    painter = rememberAsyncImagePainter(
-                        ImageRequest.Builder(LocalContext.current)
-                            .data(series.cover)
-                            .crossfade(true)
-                            .build()
-                    ),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surface),
-                    contentScale = ContentScale.Crop
-                )
-                
-                // Gradient overlay for better text visibility
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                                    MaterialTheme.colorScheme.surface
-                                )
-                            )
-                        )
-                )
-                
-                // Row to contain poster and series details side by side
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    // Foreground series poster
-                    var showImageDialog by remember { mutableStateOf(false) }
-                    
-                    Image(
-                        painter = rememberAsyncImagePainter(
-                            ImageRequest.Builder(LocalContext.current)
-                                .data(series.image)
-                                .crossfade(true)
-                                .build()
-                        ),
-                        contentDescription = series.title,
-                        modifier = Modifier
-                            .height(200.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { showImageDialog = true },
-                        contentScale = ContentScale.Fit
-                    )
-                    
-                    // Image URL dialog
-                    if (showImageDialog) {
-                        AlertDialog(
-                            onDismissRequest = { showImageDialog = false },
-                            title = { Text("Image Options") },
-                            text = { Text("Choose an action for this image") },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        DownloadUtils.copyToClipboard(context, series.image)
-                                        showImageDialog = false
-                                    }
-                                ) {
-                                    Text("Copy Image URL")
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(
-                                    onClick = { showImageDialog = false }
-                                ) {
-                                    Text("Cancel")
-                                }
-                            }
-                        )
-                    }
-                    
-                    // Series details to the right of the poster
-                    Column(
-                        modifier = Modifier
-                            .padding(start = 16.dp)
-                            .weight(1f)
-                    ) {
-                        // Series title
-                        Text(
-                            text = series.title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        
-                        // Country and year
-                        val countryText = if (series.country.isNotEmpty()) {
-                            "${series.country.joinToString(", ") { it.title }} (${series.year})"
-                        } else {
-                            "(${series.year})"
-                        }
-                        
-                        Text(
-                            text = countryText,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        
-                        // Rating
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = "Rating",
-                                tint = Color.Yellow,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            
-                            Spacer(modifier = Modifier.width(8.dp))
-                            
-                            Text(
-                                text = String.format("%.1f", series.imdb),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-                
-                // Back button
-                IconButton(
-                    onClick = onBackClick,
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .align(Alignment.TopStart)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                
-                // Favorite button
-                var isFavorite by remember { mutableStateOf(false) }
-                val context = LocalContext.current
-                val seriesId = series.id
-                
-                // Check if series is already favorite
-                LaunchedEffect(seriesId) {
-                    isFavorite = StorageUtils.isFavorite(context, seriesId, "series")
-                }
-                
-                var showRemoveFavoriteDialog by remember { mutableStateOf(false) }
-                
-                // Confirmation dialog for removing from favorites
-                if (showRemoveFavoriteDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showRemoveFavoriteDialog = false },
-                        title = { Text("Remove from Favorites") },
-                        text = { Text("Are you sure you want to remove this series from your favorites?") },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    StorageUtils.removeFavorite(context, seriesId, "series")
-                                    isFavorite = false
-                                    showRemoveFavoriteDialog = false
-                                    // Show toast
-                                    android.widget.Toast.makeText(context, "Removed from favorites", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            ) {
-                                Text("Remove")
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(
-                                onClick = { showRemoveFavoriteDialog = false }
-                            ) {
-                                Text("Cancel")
-                            }
-                        }
-                    )
-                }
-                
-                IconButton(
-                    onClick = {
-                        if (isFavorite) {
-                            // Show confirmation dialog instead of directly removing
-                            showRemoveFavoriteDialog = true
-                        } else {
-                            // Convert series to favorite item
-                            val favoriteItem = FavoriteItem(
-                                id = series.id,
-                                type = "series",
-                                title = series.title,
-                                description = series.description,
-                                year = series.year,
-                                imdb = series.imdb,
-                                rating = series.rating,
-                                duration = series.duration,
-                                image = series.image,
-                                cover = series.cover,
-                                genres = series.genres,
-                                country = series.country
-                            )
-                            StorageUtils.saveFavorite(context, favoriteItem)
-                            isFavorite = true
-                            // Show toast
-                            android.widget.Toast.makeText(context, "Added to favorites", android.widget.Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .align(Alignment.TopEnd)
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorite",
-                        tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-        }
-        
-        item {
-            // Genres
-            if (series.genres.isNotEmpty()) {
-                Text(
-                    text = "Genres",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
-                )
-                
-                // Improved genres display with better wrapping and styling
-                LazyRow(
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(series.genres) { genre ->
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            ),
-                            shape = RoundedCornerShape(50.dp), // More rounded corners
-                            modifier = Modifier
-                                .height(32.dp) // Fixed height for consistency
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 12.dp)
-                            ) {
-                                Text(
-                                    text = genre.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        item {
-            // Description
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, top = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Description",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-        
-        item {
-            // Set layout direction to RTL for the description text
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                ExpandableText(
-                    text = series.description,
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp)
-                        .fillMaxWidth()
-                )
-            }
-        }
-        
-        // Seasons selection
-        if (seasonsViewModel.seasons.isNotEmpty()) {
-            item {
-                Text(
-                    text = "Seasons",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
-                )
-            }
-            
-            item {
-                LazyRow(
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(seasonsViewModel.seasons.size) { index ->
-                        val season = seasonsViewModel.seasons[index]
-                        Card(
-                            modifier = Modifier
-                                .clickable { selectedSeasonIndex = index },
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selectedSeasonIndex == index) 
-                                    MaterialTheme.colorScheme.primary 
-                                else 
-                                    MaterialTheme.colorScheme.surfaceVariant
-                            ),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            ) {
-                                Text(
-                                    text = season.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (selectedSeasonIndex == index) 
-                                        MaterialTheme.colorScheme.onPrimary 
-                                    else 
-                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        // Episodes of selected season
-        item {
-            if (seasonsViewModel.isLoading) {
-                Text(
-                    text = "Loading seasons...",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(16.dp)
-                )
-            } else if (seasonsViewModel.errorMessage != null) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Error loading seasons: ${seasonsViewModel.errorMessage}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { seasonsViewModel.loadSeasons(series.id) },
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text("Retry")
-                    }
-                }
-            } else if (seasonsViewModel.seasons.isNotEmpty()) {
-                val selectedSeason = seasonsViewModel.seasons[selectedSeasonIndex]
-                Column {
-                    Text(
-                        text = selectedSeason.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
-                    )
-                    
-                    selectedSeason.episodes.forEach { episode ->
-                        val isEpisodeWatched = StorageUtils.isEpisodeWatched(context, series.id, selectedSeason.id, episode.id)
-                        EpisodeItem(
-                            episode = episode,
-                            isWatched = isEpisodeWatched,
-                            onPlayClick = { onEpisodeClick(episode) },
-                            onDownloadClick = { onDownloadClick(episode) },
-                            onImageClick = { imageUrl ->
-                                episodeImageUrl = imageUrl
-                                showEpisodeImageDialog = true
-                            }
-                        )
-                    }
-                }
-            } else {
-                Text(
-                    text = "No seasons available",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-        }
-        
-        item {
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-    }
-}
-
-@Composable
-fun EpisodeItem(
-    episode: Episode,
-    isWatched: Boolean,
-    onPlayClick: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onImageClick: (String) -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isWatched) 
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-            else 
-                MaterialTheme.colorScheme.surfaceVariant,
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Episode image
-                if (episode.image.isNotEmpty()) {
-                    Box {
-                        Image(
-                            painter = rememberAsyncImagePainter(
-                                ImageRequest.Builder(LocalContext.current)
-                                    .data(episode.image)
-                                    .crossfade(true)
-                                    .build()
-                            ),
-                            contentDescription = episode.title,
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onImageClick(episode.image) },
-                            contentScale = ContentScale.Crop
-                        )
-                        
-                        // Watched indicator overlay
-                        if (isWatched) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .align(Alignment.TopEnd)
-                                    .background(
-                                        color = MaterialTheme.colorScheme.primary,
-                                        shape = RoundedCornerShape(10.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Watched",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                            }
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-                
-                // Episode details
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = episode.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    
-                    // Show source count if there are multiple sources
-                    if (episode.sources.size > 1) {
-                        Text(
-                            text = "${episode.sources.size} qualities available",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    
-                    // Watched status text
-                    if (isWatched) {
-                        Text(
-                            text = "Watched",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-            
-            // Action buttons
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End
-            ) {
-                // Download button
-                if (episode.sources.isNotEmpty()) {
-                    IconButton(
-                        onClick = { onDownloadClick() },
-                        modifier = Modifier
-                            .size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = "Download",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                
-                Spacer(modifier = Modifier.width(8.dp))
-                
-                // Play button
-                IconButton(
-                    onClick = { onPlayClick() },
-                    modifier = Modifier
-                        .size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Play",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-fun openUrlSeries(context: Context, url: String) {
-    DownloadUtils.openUrl(context, url)
-}
-

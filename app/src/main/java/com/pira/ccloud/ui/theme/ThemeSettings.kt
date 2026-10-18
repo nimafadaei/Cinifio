@@ -15,20 +15,19 @@ enum class ThemeMode {
     LIGHT, DARK, SYSTEM
 }
 
-// Default colors
-val defaultPrimaryColor = Color(0xFF6650a4) // Purple40
-// Removed defaultSecondaryColor as it's no longer used
+// Default colors (Obsidian Cinema Neon Amber)
+val defaultPrimaryColor = Color(0xFFFFB800)
 
 // Predefined color options
 val colorOptions = listOf(
+    Color(0xFFFFB800), // Amber / Gold (Default Stitch)
     Color(0xFF6650a4), // Purple
     Color(0xFF006A6A), // Teal
     Color(0xFFBA1A1A), // Red
     Color(0xFF7D5260), // Pink
     Color(0xFF625B71), // PurpleGrey
     Color(0xFF006D32), // Green
-    Color(0xFF3B5BA9), // Blue
-    Color(0xFFFFB700)  // Yellow
+    Color(0xFF3B5BA9)  // Blue
 )
 
 @Composable
