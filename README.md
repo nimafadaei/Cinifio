@@ -24,6 +24,22 @@
   <!-- License -->
   <img src="https://img.shields.io/badge/License-GPL%20v3.0-blue?style=for-the-badge" alt="License">
 
+  <br><br>
+
+  <!-- Quick Download Actions -->
+  <a href="https://github.com/nimafadaei/Cinifio/releases/latest">
+    <img src="https://img.shields.io/github/v/release/nimafadaei/Cinifio?color=FFB800&label=Latest%20Release&style=for-the-badge" alt="Latest Release">
+  </a>
+  <a href="https://github.com/nimafadaei/Cinifio/releases/download/v2.0.0/Cinifio-universal-debug.apk">
+    <img src="https://img.shields.io/badge/Download-Android%20APK%20(Universal)-00E5FF?style=for-the-badge&logo=android&logoColor=black" alt="Download Universal APK">
+  </a>
+  <a href="https://github.com/nimafadaei/Cinifio/releases/download/v2.0.0/Cinifio-arm64-v8a-debug.apk">
+    <img src="https://img.shields.io/badge/Download-Android%20APK%20(ARM64)-00E5FF?style=for-the-badge&logo=android&logoColor=black" alt="Download ARM64 APK">
+  </a>
+  <a href="https://cinifio.nimaafadaei.ir" target="_blank">
+    <img src="https://img.shields.io/badge/Launch-iOS%20%2F%20Web%20App-FF5252?style=for-the-badge&logo=apple&logoColor=white" alt="Launch iOS Web App">
+  </a>
+
 </div>
 
 ---
