@@ -107,7 +107,7 @@
     <div id="player-modal" class="modal-overlay hidden" aria-hidden="true">
       <div class="player-shell">
         <div class="player-stage" id="player-stage">
-          <video id="cinifio-video" playsinline preload="auto" crossorigin="anonymous"></video>
+          <video id="cinifio-video" playsinline preload="auto"></video>
 
           <!-- Loading State -->
           <div id="player-loading" class="player-loading hidden">
@@ -119,25 +119,14 @@
           <div id="player-error" class="player-error hidden">
             <div class="player-error-icon">⚠️</div>
             <h4 id="player-error-title">پخش ویدیو ناموفق بود</h4>
-            <p id="player-error-desc">مرورگر شما قادر به پخش مستقیم این فرمت نیست. از گزینه‌های جایگزین زیر استفاده کنید.</p>
+            <p id="player-error-desc">مرورگر شما قادر به پخش مستقیم این فرمت نیست.</p>
             <div class="player-error-actions">
-              <a id="btn-player-vlc" href="#" class="btn-player-action vlc" target="_blank" rel="noreferrer">
-                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 2L3 19h18L12 2zm0 4.5l5.5 10.5h-11L12 6.5z" fill="currentColor"/></svg>
-                <span>پخش در VLC</span>
-              </a>
-              <a id="btn-player-infuse" href="#" class="btn-player-action infuse" target="_blank" rel="noreferrer">
-                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-                <span>پخش در Infuse</span>
-              </a>
-              <a id="btn-player-download" href="#" class="btn-player-action dl" target="_blank" rel="noreferrer" download>
-                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></svg>
-                <span>دانلود مستقیم</span>
-              </a>
-              <button id="btn-player-copy" class="btn-player-action copy" title="کپی لینک ویدیو">
-                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/></svg>
-                <span>کپی لینک</span>
+              <button id="btn-player-retry" class="btn-player-action retry">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" fill="currentColor"/></svg>
+                <span>تلاش مجدد</span>
               </button>
             </div>
+            <div class="player-error-hint">از دکمه‌های پایین (VLC / Infuse / دانلود) هم می‌توانید استفاده کنید.</div>
           </div>
 
           <!-- Custom Controls Overlay -->

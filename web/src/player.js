@@ -77,6 +77,7 @@ export class CinifioPlayer {
     this.errorBox = q('player-error');
     this.errorTitle = q('player-error-title');
     this.errorDesc = q('player-error-desc');
+    this.btnRetry = q('btn-player-retry');
     this.controls = q('player-controls');
     this.progress = q('player-progress');
     this.buffer = q('player-buffer');
@@ -115,6 +116,7 @@ export class CinifioPlayer {
     this.btnFullscreen.addEventListener('click', () => this.toggleFullscreen());
     this.btnSpeed.addEventListener('click', () => this._toggleMenu(this.speedMenu));
     this.btnQuality.addEventListener('click', () => this._toggleMenu(this.qualityMenu));
+    if (this.btnRetry) this.btnRetry.addEventListener('click', () => this.retry());
 
     this.seek.addEventListener('input', (e) => {
       const pct = Number(e.target.value) / 1000;
@@ -134,7 +136,6 @@ export class CinifioPlayer {
     v.addEventListener('playing', () => this._showLoading(false));
     v.addEventListener('canplay', () => this._showLoading(false));
     v.addEventListener('ended', () => this._syncPlayState());
-    v.addEventListener('error', () => this._handleMediaError());
 
     // Tap video to toggle controls
     this.stage.addEventListener('click', (e) => {
@@ -358,7 +359,6 @@ export class CinifioPlayer {
   async _loadSource(url, type) {
     this.activeUrl = url;
     this.activeType = type;
-    this.retryCount = 0;
     this._teardownHls();
     this._showError(false);
     this._showLoading(true);
@@ -367,32 +367,56 @@ export class CinifioPlayer {
     const format = detectFormat(url, type);
 
     if (format === 'hls') {
-      return this._playHls(proxyUrl(url));
+      return this._playHls(proxyUrl(url), () => this._fail('پخش ویدیو ناموفق بود', 'خطا در دریافت جریان HLS.'));
     }
     if (format === 'mkv') {
       return this._playMkv(url);
     }
     // mp4 / webm / unknown: native progressive
-    return this._playNative(proxyUrl(url));
+    return this._playNative(proxyUrl(url), () => this._fail('پخش ویدیو ناموفق بود', 'مشکلی در دریافت ویدیو از سرور رخ داد.'));
   }
 
-  _playNative(url) {
+  _fail(title, desc) {
+    this._teardownHls();
+    this._showLoading(false);
+    this._showError(true, title, desc);
+    this._wakeControls();
+  }
+
+  _playNative(url, onFail) {
     return new Promise((resolve) => {
+      this._teardownHls();
       this.video.src = url;
       this.video.load();
-      const onCanPlay = () => {
+      let settled = false;
+
+      const cleanup = () => {
         this.video.removeEventListener('canplay', onCanPlay);
+        this.video.removeEventListener('error', onErr);
+      };
+      const onCanPlay = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
         this._showLoading(false);
+        this._showError(false);
         this.video.play().catch(() => {});
         resolve(true);
       };
-      this.video.addEventListener('canplay', onCanPlay, { once: false });
-      // Resolve even if canplay never fires quickly; error handler will catch failures
-      setTimeout(() => resolve(true), 1500);
+      const onErr = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (onFail) onFail();
+        resolve(false);
+      };
+
+      this.video.addEventListener('canplay', onCanPlay);
+      this.video.addEventListener('error', onErr);
     });
   }
 
-  _playHls(url) {
+  _playHls(url, onFail) {
     return new Promise((resolve) => {
       if (window.Hls && window.Hls.isSupported && !isNativeHls()) {
         this._teardownHls();
@@ -405,92 +429,41 @@ export class CinifioPlayer {
         this.hls.attachMedia(this.video);
         this.hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
           this._showLoading(false);
+          this._showError(false);
           this.video.play().catch(() => {});
           resolve(true);
         });
         this.hls.on(window.Hls.Events.ERROR, (evt, data) => {
           if (data.fatal) {
             this._teardownHls();
-            this._playNative(url).then(resolve);
+            if (onFail) onFail();
+            resolve(false);
           }
         });
-      } else if (isNativeHls()) {
-        // Safari native HLS
-        this._playNative(url).then(resolve);
       } else {
-        this._playNative(url).then(resolve);
+        // Native HLS (Safari) or plain fallback
+        this._playNative(url, onFail).then(resolve);
       }
     });
   }
 
   _playMkv(rawUrl) {
-    return new Promise((resolve) => {
-      // Strategy 1: server-side remux to HLS (works on iOS + desktop). Needs ffmpeg on server.
-      const hlsUrl = `/hls.php?url=${encodeURIComponent(rawUrl)}`;
+    const hlsUrl = `/hls.php?url=${encodeURIComponent(rawUrl)}`;
+    const nativeUrl = proxyUrl(rawUrl);
+    const finalFail = () => this._fail('پخش ویدیو ناموفق بود', 'مرورگر شما قادر به پخش این فرمت (MKV) نیست. از VLC یا دانلود مستقیم استفاده کنید.');
 
-      // Strategy 2: native progressive MKV (Chrome / Edge / Android browsers)
-      const nativeUrl = proxyUrl(rawUrl);
+    const tryHls = (fallback) => this._playHls(hlsUrl, fallback);
+    const tryNative = () => {
+      this.loadingText.textContent = 'در حال پخش مستقیم...';
+      return this._playNative(nativeUrl, () => tryHls(finalFail));
+    };
 
-      const tryNative = () => {
-        this._teardownHls();
-        this.loadingText.textContent = 'در حال پخش مستقیم...';
-        this.video.src = nativeUrl;
-        this.video.load();
-        const onErr = () => {
-          this.video.removeEventListener('error', onErr);
-          this._showError(true, 'پخش ویدیو ناموفق بود', 'مرورگر شما قادر به پخش این فرمت نیست. از پخش در VLC یا دانلود مستقیم استفاده کنید.');
-          resolve(false);
-        };
-        this.video.addEventListener('error', onErr, { once: true });
-        const onCanPlay = () => {
-          this.video.removeEventListener('canplay', onCanPlay);
-          this._showLoading(false);
-          this.video.play().catch(() => {});
-          resolve(true);
-        };
-        this.video.addEventListener('canplay', onCanPlay, { once: true });
-      };
-
-      if (window.Hls && window.Hls.isSupported && !isNativeHls()) {
-        // Use hls.js against hls.php
-        this._teardownHls();
-        this.hls = new window.Hls({
-          enableWorker: true,
-          maxBufferLength: 30,
-        });
-        this.hls.loadSource(hlsUrl);
-        this.hls.attachMedia(this.video);
-        this.hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
-          this._showLoading(false);
-          this.video.play().catch(() => {});
-          resolve(true);
-        });
-        this.hls.on(window.Hls.Events.ERROR, (evt, data) => {
-          if (data.fatal) {
-            this._teardownHls();
-            tryNative();
-          }
-        });
-      } else if (isNativeHls()) {
-        // iOS Safari: native HLS against hls.php
-        this.video.src = hlsUrl;
-        this.video.load();
-        const onErr = () => {
-          this.video.removeEventListener('error', onErr);
-          tryNative();
-        };
-        this.video.addEventListener('error', onErr, { once: true });
-        const onCanPlay = () => {
-          this.video.removeEventListener('canplay', onCanPlay);
-          this._showLoading(false);
-          this.video.play().catch(() => {});
-          resolve(true);
-        };
-        this.video.addEventListener('canplay', onCanPlay, { once: true });
-      } else {
-        tryNative();
-      }
-    });
+    if (isNativeHls()) {
+      // iOS Safari can't demux MKV: go straight to the HLS transcoder
+      return tryHls(finalFail);
+    }
+    // Desktop / Android: native MKV first (H.264 plays in Chrome/Edge/Android), HLS as fallback
+    return tryNative();
   }
 
   _teardownHls() {
@@ -502,21 +475,14 @@ export class CinifioPlayer {
     }
   }
 
-  _handleMediaError() {
-    const v = this.video;
-    if (!v.error) return;
-    // Only surface a hard error when there is no active HLS handler (hls.js reports its own)
-    if (this.hls) return;
-    if (v.error.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED || v.error.code === MediaError.MEDIA_ERR_DECODE) {
-      this._showError(true, 'فرمت پشتیبانی نمی‌شود', 'مرورگر شما قادر به پخش این فرمت نیست. از پخش در VLC یا دانلود مستقیم استفاده کنید.');
-    } else {
-      this._showError(true, 'خطا در بارگذاری ویدیو', 'مشکلی در دریافت ویدیو از سرور رخ داد. دوباره تلاش کنید.');
-    }
-  }
-
   // ------------------------------------------------------------------------
   // Public API
   // ------------------------------------------------------------------------
+  retry() {
+    if (!this.activeUrl) return;
+    this._loadSource(this.activeUrl, this.activeType);
+  }
+
   open({ title, quality, sources, activeUrl, activeType }) {
     this.sources = sources || [];
     this.titleEl.textContent = title || 'Cinifio Stream';
@@ -543,10 +509,10 @@ export class CinifioPlayer {
 
   setExternalLinks(rawUrl) {
     const noProto = rawUrl.replace(/^https?:\/\//i, '');
-    const ids = ['btn-player-vlc', 'btn-player-vlc-meta'];
-    const infuseIds = ['btn-player-infuse', 'btn-player-infuse-meta'];
-    const dlIds = ['btn-player-download', 'btn-player-download-meta'];
-    const copyIds = ['btn-player-copy', 'btn-player-copy-meta'];
+    const ids = ['btn-player-vlc-meta'];
+    const infuseIds = ['btn-player-infuse-meta'];
+    const dlIds = ['btn-player-download-meta'];
+    const copyIds = ['btn-player-copy-meta'];
     ids.forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.href = `vlc://${noProto}`;

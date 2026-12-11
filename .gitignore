@@ -24,3 +24,6 @@ temp_hash.txt
 web/node_modules/
 web/dist/
 web/dist-ssr/
+
+# Command Code internal state
+.commandcode/

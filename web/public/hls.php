@@ -113,12 +113,27 @@ $segBase = 'hls.php?url=' . urlencode($rawUrl) . '&f=segment&n=';
 if (!$isDone && !$isTranscoding) {
     @file_put_contents($lockFile, (string) time());
 
+    // Detect the video codec so H.264 is copied (fast) and HEVC/others are
+    // re-encoded to H.264 (universally playable in Chrome/Edge/Firefox/iOS).
+    $vcodec = 'copy';
+    if (function_exists('exec')) {
+        @exec('ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 ' . escapeshellarg($rawUrl) . ' 2>&1', $probeOut);
+        $probeCodec = isset($probeOut[0]) ? strtolower(trim($probeOut[0])) : '';
+        if (in_array($probeCodec, ['hevc', 'h265', 'vp9', 'av1', 'mpeg4', 'vc1'], true)) {
+            $vcodec = 'libx264';
+        }
+    }
+
     $segPattern = $cacheDir . '/seg_%05d.ts';
-    // Copy video stream (fast), transcode audio to AAC for universal support.
+    $videoArgs = ($vcodec === 'copy')
+        ? '-c:v copy'
+        : '-c:v libx264 -preset veryfast -crf 23';
+
     $cmd = 'ffmpeg -y -hide_banner -loglevel error'
          . ' -i ' . escapeshellarg($rawUrl)
          . ' -map 0:v:0 -map 0:a:0'
-         . ' -c:v copy -c:a aac -b:a 128k'
+         . ' ' . $videoArgs
+         . ' -c:a aac -b:a 128k'
          . ' -hls_time 6 -hls_list_size 0 -hls_playlist_type vod'
          . ' -hls_base_url ' . escapeshellarg($segBase)
          . ' -hls_segment_filename ' . escapeshellarg($segPattern)
