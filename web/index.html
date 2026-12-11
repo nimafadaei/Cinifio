@@ -42,6 +42,9 @@
         <button id="btn-lang-toggle" class="glass-circle-btn" aria-label="تغییر زبان" title="Switch Language">
           <span id="lang-indicator">EN</span>
         </button>
+        <button id="btn-settings" class="glass-circle-btn" aria-label="تنظیمات" title="Settings">
+          <svg viewBox="0 0 24 24" width="19" height="19"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" fill="currentColor"/></svg>
+        </button>
         <button id="btn-ios-install" class="ios-install-chip" style="display: none;">
           <svg viewBox="0 0 24 24" class="icon"><path d="M12 2L12 15M12 2L7 7M12 2L17 7M4 12V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
           <span class="install-text">نصب در آیفون</span>
@@ -60,26 +63,31 @@
       <div class="dock-items">
         <button class="dock-btn active" data-tab="movies" aria-label="فیلم‌ها">
           <svg viewBox="0 0 24 24" class="dock-icon"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z" fill="currentColor"/></svg>
+          <span class="dock-label">فیلم‌ها</span>
           <span class="dock-dot"></span>
         </button>
         
         <button class="dock-btn" data-tab="series" aria-label="سریال‌ها">
           <svg viewBox="0 0 24 24" class="dock-icon"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z" fill="currentColor"/></svg>
+          <span class="dock-label">سریال‌ها</span>
           <span class="dock-dot"></span>
         </button>
         
         <button class="dock-btn" data-tab="search" aria-label="جستجو">
           <svg viewBox="0 0 24 24" class="dock-icon"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" fill="currentColor"/></svg>
+          <span class="dock-label">جستجو</span>
           <span class="dock-dot"></span>
         </button>
         
         <button class="dock-btn" data-tab="favorites" aria-label="نشانک‌ها">
           <svg viewBox="0 0 24 24" class="dock-icon"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"/></svg>
+          <span class="dock-label">نشانک‌ها</span>
           <span class="dock-dot"></span>
         </button>
         
         <button class="dock-btn" data-tab="about" aria-label="درباره ما">
           <svg viewBox="0 0 24 24" class="dock-icon"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/></svg>
+          <span class="dock-label">درباره ما</span>
           <span class="dock-dot"></span>
         </button>
       </div>
@@ -97,43 +105,111 @@
 
     <!-- Video Player Modal -->
     <div id="player-modal" class="modal-overlay hidden" aria-hidden="true">
-      <div class="player-container">
-        <button id="player-close-btn" class="player-close" aria-label="بستن پخش‌کننده">✕</button>
-        <div class="player-wrapper">
-          <video id="cinifio-video" controls playsinline preload="metadata">
-            مرورگر شما از پخش مستقیم این فرمت ویدیویی پشتیبانی نمی‌کند. از دکمه‌های زیر برای پخش در VLC یا دانلود مستقیم استفاده کنید.
-          </video>
-        </div>
-        
-        <!-- Player Error & Alternative Actions Banner -->
-        <div id="player-fallback-notice" class="player-fallback-box" style="display: none;">
-          <div class="fallback-text">
-            <span>⚠️ فرمت ویدیویی این سرور (MKV) یا سرور بالادستی نیازمند پخش در پلیر است. با یکی از گزینه‌های زیر به راحتی تماشا کنید:</span>
+      <div class="player-shell">
+        <div class="player-stage" id="player-stage">
+          <video id="cinifio-video" playsinline preload="auto" crossorigin="anonymous"></video>
+
+          <!-- Loading State -->
+          <div id="player-loading" class="player-loading hidden">
+            <div class="inline-spinner"></div>
+            <span id="player-loading-text">در حال بارگذاری پخش...</span>
           </div>
+
+          <!-- Error State -->
+          <div id="player-error" class="player-error hidden">
+            <div class="player-error-icon">⚠️</div>
+            <h4 id="player-error-title">پخش ویدیو ناموفق بود</h4>
+            <p id="player-error-desc">مرورگر شما قادر به پخش مستقیم این فرمت نیست. از گزینه‌های جایگزین زیر استفاده کنید.</p>
+            <div class="player-error-actions">
+              <a id="btn-player-vlc" href="#" class="btn-player-action vlc" target="_blank" rel="noreferrer">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 2L3 19h18L12 2zm0 4.5l5.5 10.5h-11L12 6.5z" fill="currentColor"/></svg>
+                <span>پخش در VLC</span>
+              </a>
+              <a id="btn-player-infuse" href="#" class="btn-player-action infuse" target="_blank" rel="noreferrer">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                <span>پخش در Infuse</span>
+              </a>
+              <a id="btn-player-download" href="#" class="btn-player-action dl" target="_blank" rel="noreferrer" download>
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></svg>
+                <span>دانلود مستقیم</span>
+              </a>
+              <button id="btn-player-copy" class="btn-player-action copy" title="کپی لینک ویدیو">
+                <svg viewBox="0 0 24 24" width="15" height="15"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/></svg>
+                <span>کپی لینک</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Controls Overlay -->
+          <div id="player-controls" class="player-controls">
+            <div class="player-progress" id="player-progress">
+              <div class="player-progress-buffer" id="player-buffer"></div>
+              <div class="player-progress-fill" id="player-progress-fill"></div>
+              <input type="range" id="player-seek" class="player-seek" min="0" max="1000" value="0" step="1" aria-label="جستجو">
+            </div>
+            <div class="player-controls-row">
+              <div class="player-controls-left">
+                <button id="btn-play-toggle" class="player-btn" aria-label="پخش/توقف">
+                  <svg id="icon-play" viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                  <svg id="icon-pause" viewBox="0 0 24 24" width="22" height="22" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" fill="currentColor"/></svg>
+                </button>
+                <button id="btn-rewind" class="player-btn" aria-label="بازگشت ۱۰ ثانیه">
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z" fill="currentColor"/></svg>
+                </button>
+                <button id="btn-forward" class="player-btn" aria-label="جلو ۱۰ ثانیه">
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z" fill="currentColor"/></svg>
+                </button>
+                <div class="player-volume">
+                  <button id="btn-mute" class="player-btn" aria-label="صدا">
+                    <svg id="icon-volume" viewBox="0 0 24 24" width="20" height="20"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor"/></svg>
+                    <svg id="icon-muted" viewBox="0 0 24 24" width="20" height="20" style="display:none"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" fill="currentColor"/></svg>
+                  </button>
+                  <input type="range" id="player-volume" class="player-volume-slider" min="0" max="100" value="100" aria-label="میزان صدا">
+                </div>
+                <span class="player-time" id="player-time">00:00 / 00:00</span>
+              </div>
+              <div class="player-controls-right">
+                <button id="btn-speed" class="player-btn player-text-btn" aria-label="سرعت پخش">1x</button>
+                <button id="btn-quality" class="player-btn player-text-btn" aria-label="کیفیت">HD</button>
+                <button id="btn-pip" class="player-btn" aria-label="تصویر در تصویر">
+                  <svg viewBox="0 0 24 24" width="19" height="19"><path d="M19 11h-8v6h8v-6zm4 8V4.98C23 3.88 22.1 3 21 3H3c-1.1 0-2 .88-2 1.98V19c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2zm-2 .02H3V4.97h18v14.05z" fill="currentColor"/></svg>
+                </button>
+                <button id="btn-fullscreen" class="player-btn" aria-label="تمام‌صفحه">
+                  <svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Menus -->
+          <div id="player-speed-menu" class="player-menu hidden"></div>
+          <div id="player-quality-menu" class="player-menu hidden"></div>
+
+          <!-- Close Button -->
+          <button id="player-close-btn" class="player-close" aria-label="بستن پخش‌کننده">✕</button>
         </div>
 
+        <!-- Player Meta / External Actions -->
         <div id="player-info" class="player-meta">
-          <div>
+          <div class="player-meta-title">
             <h3 id="player-title">عنوان ویدیو</h3>
-            <span id="player-quality" class="card-quality-badge" style="position: static; margin-top: 4px; display: inline-block;">1080p</span>
+            <span id="player-quality" class="card-quality-badge" style="position: static; display: inline-block;">HD</span>
           </div>
-          
-          <!-- Stream & Download External Hub -->
           <div class="player-action-buttons">
-            <a id="btn-player-vlc" href="#" class="btn-player-action vlc" target="_blank" rel="noreferrer" title="پخش در VLC آیفون / مک">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2L3 19h18L12 2zm0 4.5l5.5 10.5h-11L12 6.5z" fill="currentColor"/></svg>
+            <a id="btn-player-vlc-meta" href="#" class="btn-player-action vlc" target="_blank" rel="noreferrer" title="پخش در VLC آیفون / مک">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 2L3 19h18L12 2zm0 4.5l5.5 10.5h-11L12 6.5z" fill="currentColor"/></svg>
               <span>VLC</span>
             </a>
-            <a id="btn-player-infuse" href="#" class="btn-player-action infuse" target="_blank" rel="noreferrer" title="پخش در Infuse آیفون">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            <a id="btn-player-infuse-meta" href="#" class="btn-player-action infuse" target="_blank" rel="noreferrer" title="پخش در Infuse آیفون">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
               <span>Infuse</span>
             </a>
-            <a id="btn-player-download" href="#" class="btn-player-action dl" target="_blank" rel="noreferrer" download title="دانلود مستقیم فایل">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></svg>
+            <a id="btn-player-download-meta" href="#" class="btn-player-action dl" target="_blank" rel="noreferrer" download title="دانلود مستقیم فایل">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" fill="currentColor"/></svg>
               <span>دانلود مستقیم</span>
             </a>
-            <button id="btn-player-copy" class="btn-player-action copy" title="کپی لینک ویدیو">
-              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/></svg>
+            <button id="btn-player-copy-meta" class="btn-player-action copy" title="کپی لینک ویدیو">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" fill="currentColor"/></svg>
             </button>
           </div>
         </div>
@@ -196,6 +272,7 @@
     </div>
   </div>
 
+  <script src="/vendor/hls.min.js"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -4,6 +4,8 @@
  * Full Android Feature Parity: Real API Search, Pagination, Infinite Scroll, Series Seasons & Episodes
  */
 
+import { CinifioPlayer } from './player.js';
+
 // ==========================================================================
 // 1. CONFIGURATION & CONSTANTS
 // ==========================================================================
@@ -180,6 +182,15 @@ let canLoadMoreSeries = true;
 let genresList = [];
 let favorites = JSON.parse(localStorage.getItem('cinifio_favorites') || '[]');
 
+// Countries State (for country filter parity)
+let countriesList = [];
+let activeMovieCountryId = 0;
+let activeSeriesCountryId = 0;
+
+// Settings State
+let fontScale = parseFloat(localStorage.getItem('cinifio_font_scale') || '1');
+let seekTime = parseInt(localStorage.getItem('cinifio_seek_time') || '10', 10);
+
 // Search State
 let searchResults = [];
 let searchQuery = '';
@@ -200,10 +211,6 @@ const detailsModal = document.getElementById('details-modal');
 const modalContent = document.getElementById('modal-content');
 const modalCloseBtn = document.getElementById('modal-close-btn');
 const playerModal = document.getElementById('player-modal');
-const playerCloseBtn = document.getElementById('player-close-btn');
-const cinifioVideo = document.getElementById('cinifio-video');
-const playerTitle = document.getElementById('player-title');
-const playerQuality = document.getElementById('player-quality');
 const btnLangToggle = document.getElementById('btn-lang-toggle');
 const langIndicator = document.getElementById('lang-indicator');
 const btnIosInstall = document.getElementById('btn-ios-install');
@@ -212,14 +219,18 @@ const closeIosSheet = document.getElementById('close-ios-sheet');
 const btnGotIt = document.getElementById('btn-got-it');
 const dockButtons = document.querySelectorAll('.dock-btn');
 
+// Obsidian Cinema Web Player
+const player = new CinifioPlayer();
+
 // ==========================================================================
 // 3. BULLETPROOF API FETCHING
 // ==========================================================================
 async function fetchApi(endpoint) {
-  const cleanEndpoint = endpoint.replace(/^\/+/, '');
-  
-  // 1. Direct hit to api.php (works on cPanel without relying on mod_rewrite)
-  // 2. Route via /api/ path (works if mod_rewrite is enabled)
+  // Normalize: upstream API requires a trailing slash (else it 302-redirects)
+  let cleanEndpoint = endpoint.replace(/^\/+/, '').trim();
+  if (!/\/$/.test(cleanEndpoint)) cleanEndpoint += '/';
+
+  // 1. Preferred: same-origin PHP proxy (cPanel). No CORS, follows upstream fallbacks.
   const attempts = [
     `/api.php?endpoint=${encodeURIComponent(cleanEndpoint)}`,
     `/api/${cleanEndpoint}`
@@ -228,8 +239,7 @@ async function fetchApi(endpoint) {
   for (const url of attempts) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
-
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       const res = await fetch(url, {
         headers: { 'Accept': 'application/json' },
         signal: controller.signal
@@ -238,8 +248,8 @@ async function fetchApi(endpoint) {
 
       if (res.ok) {
         const text = await res.text();
-        // Ignore Vite dev server raw PHP source or HTML error pages
-        if (text.startsWith('<?php') || text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+        // Ignore raw PHP source (dev server) or HTML error pages
+        if (text.startsWith('<?php') || /^\s*<!DOCTYPE/i.test(text) || /^\s*<html/i.test(text)) {
           continue;
         }
         const data = JSON.parse(text);
@@ -248,21 +258,28 @@ async function fetchApi(endpoint) {
         }
       }
     } catch (e) {
-      // Continue to next candidate
+      // continue
     }
   }
 
-  // 3. Fallback: try public CORS proxy for local development or strict cPanel hosts
-  try {
-    const directUrl = `https://server-hi-speed-iran.info/api/${cleanEndpoint}`;
-    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(directUrl)}`;
-    const res = await fetch(proxyUrl);
-    if (res.ok) {
-      const data = await res.json();
-      if (data) return data;
+  // 2. Fallback: public CORS relay against each upstream candidate (local dev / strict hosts)
+  const upstreams = [
+    'https://server-hi-speed-iran.info',
+    'https://hostinnegar.com',
+    'https://windowsdiba.info'
+  ];
+  for (const upstream of upstreams) {
+    try {
+      const directUrl = `${upstream}/api/${cleanEndpoint}`;
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(directUrl)}`;
+      const res = await fetch(proxyUrl);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && !data.error) return data;
+      }
+    } catch (e) {
+      // continue
     }
-  } catch (e) {
-    // ignore
   }
 
   throw new Error(`Failed to fetch from ${endpoint}`);
@@ -296,6 +313,22 @@ async function loadGenres() {
   ];
 }
 
+async function loadCountries() {
+  try {
+    const data = await fetchApi(`country/all/${API_KEY}/`);
+    if (Array.isArray(data) && data.length > 0) {
+      countriesList = [
+        { id: 0, title: currentLang === 'fa' ? "همه کشورها" : "All Countries" },
+        ...data
+      ];
+      return;
+    }
+  } catch (e) {
+    console.warn("Could not load countries:", e);
+  }
+  countriesList = [{ id: 0, title: currentLang === 'fa' ? "همه کشورها" : "All Countries" }];
+}
+
 async function loadMovies(page = 0, append = false) {
   if (page === 0) {
     isMoviesLoading = true;
@@ -306,8 +339,10 @@ async function loadMovies(page = 0, append = false) {
   }
 
   try {
-    // API structure: movie/by/filtres/{genreId}/{filterType}/{page}/{API_KEY}/
-    const endpoint = `movie/by/filtres/${activeMovieGenreId}/${movieSubTab}/${page}/${API_KEY}/`;
+    // Country filter: uses poster/by/filtres/{genreId}/{countryId}/{filterType}/{page}/{KEY}
+    const endpoint = activeMovieCountryId === 0
+      ? `movie/by/filtres/${activeMovieGenreId}/${movieSubTab}/${page}/${API_KEY}/`
+      : `poster/by/filtres/0/${activeMovieCountryId}/${movieSubTab}/${page}/${API_KEY}/`;
     const data = await fetchApi(endpoint);
 
     if (Array.isArray(data) && data.length > 0) {
@@ -455,6 +490,9 @@ function renderCurrentTab() {
     case 'about':
       renderAboutView();
       break;
+    case 'settings':
+      renderSettingsView();
+      break;
   }
 }
 
@@ -508,6 +546,19 @@ function renderMoviesView() {
         <button class="subtab-btn ${movieSubTab === 'year' ? 'active' : ''}" onclick="window.cinifioSelectMovieSubTab('year')">
           ${currentLang === 'fa' ? 'جدیدترین‌ها' : 'By Year'}
         </button>
+      </div>
+
+      <!-- Country Filter (matching Android Country browsing) -->
+      <div class="country-filter-row">
+        <label class="country-filter-label">
+          <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="currentColor"/></svg>
+          ${currentLang === 'fa' ? 'کشور' : 'Country'}
+        </label>
+        <select class="country-select" onchange="window.cinifioSelectMovieCountry(this.value)">
+          ${countriesList.map(c => `
+            <option value="${c.id}" ${activeMovieCountryId === c.id ? 'selected' : ''}>${c.title}</option>
+          `).join('')}
+        </select>
       </div>
 
       <!-- Genres Filter Capsules -->
@@ -855,6 +906,109 @@ function renderAboutView() {
   `;
 }
 
+// --- SETTINGS VIEW (Font size, seek time, language, data) ---
+function renderSettingsView() {
+  const seekOptions = [10, 20, 30];
+  const fontOptions = [
+    { value: 0.85, label: currentLang === 'fa' ? 'کوچک' : 'Small' },
+    { value: 1, label: currentLang === 'fa' ? 'متوسط' : 'Medium' },
+    { value: 1.15, label: currentLang === 'fa' ? 'بزرگ' : 'Large' }
+  ];
+
+  mainContent.innerHTML = `
+    <div class="section-container settings-container">
+      <div class="section-header">
+        <h2 class="section-title">${currentLang === 'fa' ? 'تنظیمات' : 'Settings'}</h2>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">${currentLang === 'fa' ? 'ظاهر' : 'Appearance'}</div>
+
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-title">${currentLang === 'fa' ? 'اندازه فونت' : 'Font Size'}</div>
+            <div class="settings-row-sub">${currentLang === 'fa' ? 'اندازه متن کل برنامه' : 'Application-wide text size'}</div>
+          </div>
+          <div class="settings-segmented">
+            ${fontOptions.map(f => `
+              <button class="settings-seg-btn ${fontScale === f.value ? 'active' : ''}" onclick="window.cinifioSetFontScale(${f.value})">${f.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-title">${currentLang === 'fa' ? 'زبان برنامه' : 'Language'}</div>
+            <div class="settings-row-sub">${currentLang === 'fa' ? 'فارسی / انگلیسی' : 'Persian / English'}</div>
+          </div>
+          <div class="settings-segmented">
+            <button class="settings-seg-btn ${currentLang === 'fa' ? 'active' : ''}" onclick="window.cinifioSetLang('fa')">فارسی</button>
+            <button class="settings-seg-btn ${currentLang === 'en' ? 'active' : ''}" onclick="window.cinifioSetLang('en')">English</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">${currentLang === 'fa' ? 'پخش ویدیو' : 'Playback'}</div>
+
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-title">${currentLang === 'fa' ? 'زمان پرش (جلو/عقب)' : 'Seek Time'}</div>
+            <div class="settings-row-sub">${currentLang === 'fa' ? 'میزان پرش با دکمه‌های جلو و عقب' : 'Skip amount for forward/rewind'}</div>
+          </div>
+          <div class="settings-segmented">
+            ${seekOptions.map(s => `
+              <button class="settings-seg-btn ${seekTime === s ? 'active' : ''}" onclick="window.cinifioSetSeekTime(${s})">${s}s</button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">${currentLang === 'fa' ? 'داده‌ها' : 'Data'}</div>
+
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-title">${currentLang === 'fa' ? 'نشانک‌ها' : 'Favorites'}</div>
+            <div class="settings-row-sub">${favorites.length} ${currentLang === 'fa' ? 'مورد ذخیره شده' : 'saved items'}</div>
+          </div>
+          <button class="btn-secondary" style="padding: 9px 16px; font-size: 0.8rem;" onclick="window.cinifioClearAllFavorites()">
+            ${currentLang === 'fa' ? 'پاک کردن نشانک‌ها' : 'Clear Favorites'}
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <div class="signature-pill">Made With ❤️by Nima Fadaei</div>
+        <p style="color: var(--text-muted); font-size: 0.8rem;">Cinifio Web & iOS PWA • v2.1.0</p>
+      </div>
+    </div>
+  `;
+}
+
+window.cinifioSetFontScale = function(scale) {
+  fontScale = scale;
+  localStorage.setItem('cinifio_font_scale', String(scale));
+  applyFontScale();
+  renderSettingsView();
+};
+
+window.cinifioSetSeekTime = function(seconds) {
+  seekTime = seconds;
+  localStorage.setItem('cinifio_seek_time', String(seconds));
+  if (player) player.seekTime = seconds;
+  renderSettingsView();
+};
+
+window.cinifioSetLang = function(lang) {
+  applyLanguage(lang);
+  renderCurrentTab();
+};
+
+function applyFontScale() {
+  document.documentElement.style.fontSize = `${16 * fontScale}px`;
+}
+
 // ==========================================================================
 // 7. DETAILS MODAL & SEASONS FETCHING (SINGLE MOVIE / SERIES)
 // ==========================================================================
@@ -983,7 +1137,7 @@ function renderDetailsModalContent(item, type) {
         ${item.sources.map(s => {
           const noProto = (s.url || '').replace(/^https?:\/\//i, '');
           return `
-          <div class="source-item" onclick="window.cinifioPlayVideo('${s.url}', '${item.title}', '${s.quality}')">
+          <div class="source-item" onclick="window.cinifioPlaySourceByUrl('${s.url}')">
             <div class="source-left">
               <div class="source-badge">HD</div>
               <div>
@@ -1080,83 +1234,47 @@ window.cinifioPlayEpisode = function(episodeId) {
 
   const ep = activeSeason.episodes.find(e => e.id === episodeId);
   if (ep && ep.sources && ep.sources.length > 0) {
-    window.cinifioPlayVideo(ep.sources[0].url, `${currentActiveItem.title} - ${ep.title}`, ep.sources[0].quality);
+    window.cinifioPlayVideo(
+      ep.sources[0].url,
+      `${currentActiveItem.title} - ${ep.title}`,
+      ep.sources[0].quality,
+      ep.sources,
+      ep.sources[0].type
+    );
   } else {
     alert(currentLang === 'fa' ? 'لینکی برای این قسمت موجود نیست.' : 'No stream source for this episode.');
   }
 };
 
 // ==========================================================================
-// 8. VIDEO PLAYER MODAL & STREAM PROXY (Solves Mixed Content & MKV playback)
+// 8. VIDEO PLAYER (Obsidian Web Player: HLS + native + MKV remux fallback)
 // ==========================================================================
-function getPlayableUrl(rawUrl) {
-  if (!rawUrl) return '';
-  // If page is HTTPS and video link is HTTP, proxy via stream.php to avoid browser mixed-content block
-  if (window.location.protocol === 'https:' && rawUrl.startsWith('http://')) {
-    return `/stream.php?url=${encodeURIComponent(rawUrl)}`;
+window.cinifioPlaySourceByUrl = function(url) {
+  const item = currentActiveItem;
+  if (!item) return;
+  const sources = item.sources || [];
+  const found = sources.find((s) => s.url === url);
+  if (found) {
+    window.cinifioPlayVideo(found.url, item.title, found.quality, sources, found.type);
+  } else if (sources.length > 0) {
+    window.cinifioPlayVideo(sources[0].url, item.title, sources[0].quality, sources, sources[0].type);
   }
-  return rawUrl;
-}
+};
 
-window.cinifioPlayVideo = function(rawUrl, title, quality) {
+window.cinifioPlayVideo = function(rawUrl, title, quality, allSources, type) {
   if (!rawUrl) return;
 
-  const noProto = rawUrl.replace(/^https?:\/\//i, '');
-  playerTitle.textContent = title || "Cinifio Stream";
-  playerQuality.textContent = quality || "HD";
+  const sources = (allSources && allSources.length > 0)
+    ? allSources
+    : [{ url: rawUrl, quality: quality || 'HD', type: type || '' }];
 
-  // Configure external links
-  const btnVlc = document.getElementById('btn-player-vlc');
-  const btnInfuse = document.getElementById('btn-player-infuse');
-  const btnDl = document.getElementById('btn-player-download');
-  const btnCopy = document.getElementById('btn-player-copy');
-  const fallbackBox = document.getElementById('player-fallback-notice');
-
-  if (btnVlc) btnVlc.href = `vlc://${noProto}`;
-  if (btnInfuse) btnInfuse.href = `infuse://${noProto}`;
-  if (btnDl) btnDl.href = rawUrl;
-  if (btnCopy) {
-    btnCopy.onclick = () => {
-      navigator.clipboard.writeText(rawUrl).then(() => {
-        alert(currentLang === 'fa' ? 'لینک ویدیو کپی شد!' : 'Link copied to clipboard!');
-      }).catch(() => {
-        prompt(currentLang === 'fa' ? 'لینک ویدیو را کپی کنید:' : 'Copy video link:', rawUrl);
-      });
-    };
-  }
-
-  // Detect format
-  const isMKV = rawUrl.toLowerCase().includes('.mkv');
-
-  if (fallbackBox) {
-    if (isMKV) {
-      fallbackBox.style.display = 'block';
-      fallbackBox.innerHTML = `
-        <span>ℹ️ فرمت این فایل MKV است. در صورت عدم پخش در مرورگر، دکمه <strong>VLC</strong> یا <strong>دانلود مستقیم</strong> را لمس فرمایید.</span>
-      `;
-    } else {
-      fallbackBox.style.display = 'none';
-    }
-  }
-
-  const playableUrl = getPlayableUrl(rawUrl);
-  cinifioVideo.src = playableUrl;
-  playerModal.classList.remove('hidden');
-
-  cinifioVideo.onerror = function() {
-    if (fallbackBox) {
-      fallbackBox.style.display = 'block';
-      fallbackBox.innerHTML = `
-        <div style="display: flex; flex-direction: column; gap: 4px;">
-          <strong style="color: #FF7777;">⚠️ محدودیت کدک مرورگر یا خطای سرور بالادستی در پخش آنلاین.</strong>
-          <span>برای تماشای سریع و باکیفیت، دکمه <strong>VLC</strong> یا <strong>دانلود مستقیم</strong> در زیر را انتخاب کنید.</span>
-        </div>
-      `;
-    }
-  };
-
-  cinifioVideo.play().catch(e => {
-    console.log('Play attempt notice:', e);
+  player.setExternalLinks(rawUrl);
+  player.open({
+    title: title || 'Cinifio Stream',
+    quality: quality || 'HD',
+    sources,
+    activeUrl: rawUrl,
+    activeType: type || ''
   });
 };
 
@@ -1181,12 +1299,12 @@ window.cinifioPlayFirstSource = async function(id, type) {
 
     if (item.seasons && item.seasons[0]?.episodes[0]?.sources[0]?.url) {
       const ep = item.seasons[0].episodes[0];
-      window.cinifioPlayVideo(ep.sources[0].url, `${item.title} - ${ep.title}`, ep.sources[0].quality);
+      window.cinifioPlayVideo(ep.sources[0].url, `${item.title} - ${ep.title}`, ep.sources[0].quality, ep.sources, ep.sources[0].type);
     } else {
       window.cinifioOpenDetails(id, type);
     }
   } else if (item.sources && item.sources.length > 0) {
-    window.cinifioPlayVideo(item.sources[0].url, item.title, item.sources[0].quality);
+    window.cinifioPlayVideo(item.sources[0].url, item.title, item.sources[0].quality, item.sources, item.sources[0].type);
   } else {
     window.cinifioOpenDetails(id, type);
   }
@@ -1208,6 +1326,17 @@ window.cinifioSelectMovieSubTab = function(subTab) {
 window.cinifioSelectMovieGenre = function(genreId) {
   if (activeMovieGenreId === genreId) return;
   activeMovieGenreId = genreId;
+  moviePage = 0;
+  moviesList = [];
+  canLoadMoreMovies = true;
+  loadMovies(0, false);
+};
+
+window.cinifioSelectMovieCountry = function(countryId) {
+  const id = parseInt(countryId, 10) || 0;
+  if (activeMovieCountryId === id) return;
+  activeMovieCountryId = id;
+  activeMovieGenreId = 0;
   moviePage = 0;
   moviesList = [];
   canLoadMoreMovies = true;
@@ -1310,12 +1439,14 @@ window.cinifioClearAllFavorites = function() {
 // ==========================================================================
 async function initApp() {
   applyLanguage(currentLang);
+  applyFontScale();
+  player.seekTime = seekTime;
   setupPwaAndIosDetection();
   setupEventListeners();
 
   showLoader(true);
   try {
-    await Promise.all([loadGenres(), loadMovies(0, false), loadSeries(0, false)]);
+    await Promise.all([loadGenres(), loadCountries(), loadMovies(0, false), loadSeries(0, false)]);
   } catch (e) {
     console.warn("Init notice:", e);
   }
@@ -1378,6 +1509,15 @@ function setupEventListeners() {
     renderCurrentTab();
   });
 
+  // Settings button
+  const btnSettings = document.getElementById('btn-settings');
+  if (btnSettings) {
+    btnSettings.addEventListener('click', () => {
+      currentTab = 'settings';
+      renderCurrentTab();
+    });
+  }
+
   // Modal Close
   modalCloseBtn.addEventListener('click', () => {
     detailsModal.classList.add('hidden');
@@ -1389,11 +1529,11 @@ function setupEventListeners() {
     }
   });
 
-  // Player Close
-  playerCloseBtn.addEventListener('click', () => {
-    cinifioVideo.pause();
-    cinifioVideo.src = "";
-    playerModal.classList.add('hidden');
+  // Player Close (handled internally by player.close())
+  playerModal.addEventListener('click', (e) => {
+    if (e.target === playerModal) {
+      player.close();
+    }
   });
 
   // iOS Sheet controls
