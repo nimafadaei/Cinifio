@@ -1,4 +1,4 @@
-$licDir = "C:\Users\asus\AppData\Local\Android\Sdk\licenses"
+$licDir = "$env:LOCALAPPDATA\Android\Sdk\licenses"
 if (-not (Test-Path $licDir)) {
     New-Item -ItemType Directory -Force -Path $licDir | Out-Null
 }

@@ -1,5 +1,5 @@
 @echo off
-set LIC_DIR=C:\Users\asus\AppData\Local\Android\Sdk\licenses
+set LIC_DIR=%LOCALAPPDATA%\Android\Sdk\licenses
 if not exist "%LIC_DIR%" mkdir "%LIC_DIR%"
 
 (

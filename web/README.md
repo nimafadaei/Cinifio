@@ -1,45 +1,37 @@
-# 🎬 Cinifio Web & iOS PWA Edition
-> **Next-Gen Cinema & Series Streaming Experience**  
-> **Made With ❤️by Nima Fadaei**
+# Cinifio for the web and iOS
 
----
+A web app that can be added to the home screen of an iPhone or iPad. The front end is plain JavaScript built with Vite. Small PHP scripts fetch the catalogue and relay video.
 
-## 🌟 چرا این نسخه بهترین روش برای کاربران آیفون (iOS) است؟
-در سیستم‌عامل iOS (آیفون و آیپد)، اپل اجازه نصب مستقیم فایل APK یا IPA بدون اکانت دولوپر (۹۹ دلار سالانه) و گواهی‌های ناپایدار را نمی‌دهد و اپلیکیشن‌های استریم فیلم معمولاً توسط اپ استور رد (Reject) می‌شوند. دقیقاً به همین دلیل، تمامی پلتفرم‌های بزرگ استریم ایرانی (مانند فیلیمو، نماوا و فیلم‌نت) از معماری **PWA (Progressive Web App)** برای کاربران آیفون استفاده می‌کنند.
+## Develop
 
-### ✨ ویژگی‌های نسخه iOS Cinifio:
-1. **نصب به عنوان اپ نیتیو در آیفون:**  
-   کاربران فقط با باز کردن لینک در مرورگر Safari و زدن گزینه **Add to Home Screen (افزودن به صفحه اصلی)**، اپلیکیشن را بدون نیاز به اپ‌استور و بدون هرگونه ریسک ابطال سرتیفیکیت روی آیفون خود نصب می‌کنند.
-2. **پشتیبانی کامل از ناچ و داینامیک آیلند (Dynamic Island):**  
-   با فعال بودن متاتگ‌های `viewport-fit=cover` و `apple-mobile-web-app-capable`، برنامه به صورت تمام‌صفحه و با حاشیه‌های ایمن اجرا می‌شود.
-3. **طراحی لوکس ابسیدین و شیشه مایع (Liquid Glass):**  
-   داک ناوبری شناور شیشه‌ای، انیمیشن‌های نرم، تم تیره سینمایی، لودر کلاکت و تایپوگرافی کامل وزیرمتن.
-4. **سیستم دو زبانه (فارسی / انگلیسی):**  
-   سوییچ آنی زبان و چیدمان RTL / LTR با یک لمس.
-5. **پلیر ویدیو داخلی HTML5:**  
-   پخش مستقیم ویدیوها با پشتیبانی از Fullscreen و PiP نیتیو سافاری.
-6. **ذخیره‌سازی نشانک‌ها (Favorites):**  
-   ذخیره پایدار در حافظه گوشی کاربر (LocalStorage).
+```bash
+npm install
+npm run dev -- --host
+```
 
----
+`--host` also shows an address that you can open from a phone on the same network. Vite does not run PHP, so check features that need the proxies on a PHP server.
 
-## 🚀 نحوه اجرای لوکال و تست روی آیفون (همین حالا):
-سرور محلی Vite روی سیستم شما فعال است:
-- **روی کامپیوتر:** [http://localhost:5173/](http://localhost:5173/)
-- **روی آیفون (متصل به همان شبکه Wi-Fi):** `http://10.33.27.144:5173/`
+## Deploy
 
-### مراحل نصب روی آیفون:
-1. مرورگر **Safari** را در آیفون باز کنید.
-2. آدرس را وارد کنید: `http://10.33.27.144:5173/`
-3. دکمه **اشتراک‌گذاری (Share Icon 📤)** در نوار پایین سافاری را بزنید.
-4. گزینه **Add to Home Screen (افزودن به صفحه اصلی ➕)** را انتخاب کرده و روی **Add** بزنید.
-5. آیکون رسمی برند **Cinifio** به صفحه گوشی شما اضافه شده و مانند یک برنامه مستقل باز می‌شود!
+1. Run `npm run build`.
+2. Upload everything in `dist/` to the public folder of a host with PHP and cURL, such as a cPanel account. A static host like Netlify cannot run the PHP files.
 
----
+| File | Purpose |
+| --- | --- |
+| `api.php` | Fetches the catalogue, with fallback servers |
+| `stream.php` | Relays video over HTTPS with seeking support |
+| `hls.php` | Converts MKV to HLS; needs `ffmpeg` on the server |
+| `sw.js`, `manifest.json` | Offline cache and home screen installation |
 
-## 🌐 نحوه انتشار رایگان برای عموم (Vercel / Netlify / دامنه شخصی):
-برای اینکه تمام کاربران آیفون بدون نیاز به شبکه وای‌فای خانگی به برنامه دسترسی داشته باشند:
-1. پوشه `web` را روی یک مخزن گیت‌هاب قرار دهید.
-2. در سایت **[Vercel](https://vercel.com)** یا **[Netlify](https://netlify.com)** مخزن را متصل کنید.
-3. سیستم به صورت خودکار پروژه را بیلد و یک لینک عمومی رایگان (مثلاً `cinifio.vercel.app`) تحویل می‌دهد.
-4. می‌توانید دامنه اختصاصی خود مانند `app.nimaafadaei.ir` را نیز در تنظیمات ورسل به آن متصل کنید.
+> [!WARNING]
+> `stream.php` and `hls.php` accept any address, so anyone who finds them can use your server and bandwidth as a proxy. Before a public deployment, limit them to the video hosts that you use.
+
+## نصب روی آیفون
+
+<div dir="rtl">
+
+1. نشانی برنامه را در **Safari** باز کنید.
+2. دکمه‌ی اشتراک‌گذاری (Share) را بزنید.
+3. گزینه‌ی **Add to Home Screen** و سپس **Add** را انتخاب کنید.
+
+</div>

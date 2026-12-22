@@ -1,4 +1,4 @@
-$sdkDir = 'C:\Users\asus\AppData\Local\Android\Sdk'
+$sdkDir = "$env:LOCALAPPDATA\Android\Sdk"
 $env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-17.0.20.101-hotspot'
 $env:ANDROID_HOME = $sdkDir
 $env:ANDROID_SDK_ROOT = $sdkDir

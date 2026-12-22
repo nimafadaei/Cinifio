@@ -1,4 +1,5 @@
-name: Build and Release CCloud
+# Requires the repository secrets KEY_STORE (base64), KEY_STORE_PASSWORD, KEY_PASSWORD and KEY_ALIAS.
+name: Build and Release Cinifio
 
 on:
   push:
@@ -86,7 +87,7 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/release/app-universal-release.apk release/CCloud-universal.apk
+          cp app/build/outputs/apk/release/app-universal-release.apk release/Cinifio-universal.apk
 
       - name: Get tag name
         id: get_tag
@@ -104,24 +105,9 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ env.TAG_NAME }}
-          name: Release ${{ env.TAG_NAME }}
+          name: Cinifio ${{ env.TAG_NAME }}
           draft: false
           prerelease: false
           files: |
-            release/CCloud-universal.apk
-          body: |
-            ## CCloud Release ${{ env.TAG_NAME }}
-            
-            ### What's New
-            - Modernized UI with enhanced user experience
-            - Improved performance and stability
-            - New features and bug fixes
-            
-            ### Download Options
-            - [Universal APK (all architectures)](https://github.com/${{ github.repository }}/releases/download/${{ env.TAG_NAME }}/CCloud-universal.apk) - Compatible with all devices
-
-            ### Installation
-            1. Download the appropriate APK file for your device
-            2. Enable "Install from unknown sources" in your device settings
-            3. Open and install the APK
-            4. Launch CCloud and enjoy your movies!
+            release/Cinifio-universal.apk
+          generate_release_notes: true

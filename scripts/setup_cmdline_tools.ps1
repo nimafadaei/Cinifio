@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$sdkDir = 'C:\Users\asus\AppData\Local\Android\Sdk'
+$sdkDir = "$env:LOCALAPPDATA\Android\Sdk"
 $cmdlineZip = "$sdkDir\cmdline-tools.zip"
 $tempExtract = "$sdkDir\cmdline-temp"
 $targetLatest = "$sdkDir\cmdline-tools\latest"

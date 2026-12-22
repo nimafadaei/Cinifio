@@ -2,7 +2,7 @@ import os
 import base64
 import subprocess
 
-workspace = r"d:\CCloud Android App\CCloud"
+workspace = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 logo_path = os.path.join(workspace, "web", "public", "logo.png")
 
 with open(logo_path, "rb") as f:
